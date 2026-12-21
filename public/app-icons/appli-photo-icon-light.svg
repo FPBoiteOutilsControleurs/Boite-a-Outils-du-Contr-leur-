@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Appli-Photo SiteSnap">
+  <defs>
+    <linearGradient id="ss-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#e8eef5" />
+    </linearGradient>
+    <linearGradient id="ss-camera" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#243447" />
+      <stop offset="100%" stop-color="#111a28" />
+    </linearGradient>
+    <linearGradient id="ss-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="512" fill="url(#ss-bg)" />
+
+  <!-- Viewfinder corner brackets -->
+  <path
+    d="M84 138 V84 H138 M374 84 H428 V138 M428 374 V428 H374 M138 428 H84 V374"
+    fill="none"
+    stroke="#475569"
+    stroke-width="11"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+
+  <!-- Dark folder-camera body -->
+  <path
+    d="M112 138 H234 V172 H400 V376 H112 Z"
+    fill="url(#ss-camera)"
+  />
+
+  <!-- Flash -->
+  <rect x="336" y="196" width="38" height="16" rx="2" fill="url(#ss-amber)" />
+
+  <!-- Lens -->
+  <circle cx="256" cy="274" r="66" fill="#0f172a" stroke="url(#ss-amber)" stroke-width="22" />
+  <circle cx="256" cy="274" r="32" fill="url(#ss-amber)" />
+  <circle cx="244" cy="261" r="8" fill="#fef3c7" />
+</svg>

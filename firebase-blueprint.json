@@ -1,0 +1,608 @@
+{
+  "entities": {
+    "ControllerProfile": {
+      "title": "ControllerProfile",
+      "description": "Profil unique et isolé d'un contrôleur B.O.C avec ses 3 liens applicatifs verrouillables.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "jtdUrl": { "type": "string", "maxLength": 500 },
+        "inasepUrl": { "type": "string", "maxLength": 500 },
+        "sitesnapUrl": { "type": "string", "maxLength": 500 },
+        "linksLocked": { "type": "boolean" },
+        "calendarInviteEmails": { "type": "array", "description": "0 à 3 adresses e-mail (Gmail/Outlook) pour les invitations rendez-vous." },
+        "boundAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "jtdUrl", "inasepUrl", "sitesnapUrl", "linksLocked", "boundAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Chantier actif lié à Project-Controler avec couleur, dates Gantt et indicateurs financiers/délai.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "commune": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "marcheTotalReviseEur": { "type": "number" },
+        "cumulEaValidesEur": { "type": "number" },
+        "eaEnCoursEur": { "type": "number" },
+        "eaEnCoursCoche": { "type": "boolean" },
+        "delaiRestantJours": { "type": "number", "minimum": -3650, "maximum": 10000, "description": "Délai restant en jours (peut être négatif en cas de dépassement)." },
+        "startDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "contractualEndDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "estimatedEndDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "code",
+        "name",
+        "commune",
+        "color",
+        "marcheTotalReviseEur",
+        "cumulEaValidesEur",
+        "eaEnCoursEur",
+        "eaEnCoursCoche",
+        "delaiRestantJours",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TodoItem": {
+      "title": "TodoItem",
+      "description": "Élément de To-Do liste du contrôleur.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "priority": { "type": "string", "enum": ["Haute", "Normale", "Basse"] },
+        "done": { "type": "boolean" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "title", "priority", "done", "dueDate", "createdAt", "updatedAt"]
+    },
+    "CalendarEntry": {
+      "title": "CalendarEntry",
+      "description": "Annotation B.O.C paramétrable (heure, durée, lieu) ou intempérie/JC synchronisée depuis Project-Controler.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "details": { "type": "string", "maxLength": 600 },
+        "startTime": { "type": "string", "maxLength": 5 },
+        "durationMinutes": { "type": "number" },
+        "allDay": { "type": "boolean" },
+        "location": { "type": "string", "maxLength": 160 },
+        "entryType": { "type": "string", "enum": ["Annotation", "Intempérie", "JC"] },
+        "source": { "type": "string", "enum": ["boc", "project-controler"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "date", "title", "details", "entryType", "source", "createdAt", "updatedAt"]
+    },
+    "NotebookItem": {
+      "title": "NotebookItem",
+      "description": "Bloc-notes Post-it personnel du contrôleur.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "title", "content", "pinned", "createdAt", "updatedAt"]
+    },
+    "AccessControlEntry": {
+      "title": "AccessControlEntry",
+      "description": "Autorisation d'accès B.O.C et droits d'ouverture des 3 applications par adresse e-mail (admin unique sur les comptes racines uniquement ; contrôleurs isolés dans leur propre espace).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "controller"] },
+        "enabled": { "type": "boolean" },
+        "allowJtd": { "type": "boolean" },
+        "allowInasep": { "type": "boolean" },
+        "allowSitesnap": { "type": "boolean" },
+        "allowRemarques": { "type": "boolean" },
+        "allowPlanning": { "type": "boolean" },
+        "allowTodo": { "type": "boolean" },
+        "allowCalendar": { "type": "boolean" },
+        "allowNotes": { "type": "boolean" },
+        "updatedByEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "enabled",
+        "allowJtd",
+        "allowInasep",
+        "allowSitesnap",
+        "updatedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PcDossierMeta": {
+      "title": "PcDossierMeta",
+      "description": "Fiche administrative, paramètres JDT (pseudo, statut, périodes statées) et paramètres de délai Project-Controler V2.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entrepriseNom": { "type": "string", "maxLength": 160 },
+        "entrepriseAdresse": { "type": "string", "maxLength": 240 },
+        "adresseChantier": { "type": "string", "maxLength": 240 },
+        "preposeSurveillance": { "type": "string", "maxLength": 120 },
+        "horaireDebut": { "type": "string", "maxLength": 5 },
+        "horaireFin": { "type": "string", "maxLength": 5 },
+        "osDate": { "type": "string", "maxLength": 10 },
+        "baseDelai": { "type": "number" },
+        "uniteDelai": { "type": "string", "enum": ["JO", "JC"] },
+        "dateMes": { "type": "string", "maxLength": 10 },
+        "tvaRate": { "type": "number" },
+        "notesAdmin": { "type": "string", "maxLength": 2000 },
+        "references": { "type": "string", "maxLength": 250 },
+        "pseudo": { "type": "string", "maxLength": 80 },
+        "mo": { "type": "string", "maxLength": 180 },
+        "auteur": { "type": "string", "maxLength": 180 },
+        "controleur": { "type": "string", "maxLength": 120 },
+        "jdtStatus": { "type": "string", "enum": ["active", "standby", "archived"] },
+        "standbySince": { "type": "string", "maxLength": 10 },
+        "closedAt": { "type": "string", "maxLength": 10 },
+        "mesDuree": { "type": "number" },
+        "mesUnite": { "type": "string", "enum": ["JO", "JC"] },
+        "finCalendrier": { "type": "string", "maxLength": 10 },
+        "compteurTroncons": { "type": "number" },
+        "ordreTroncons": { "type": "number" },
+        "standbyPeriods": { "type": "array", "description": "0 à 20 périodes de statage ou congé JC déclarées dans Mes JDT." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "uniteDelai", "baseDelai", "tvaRate", "createdAt", "updatedAt"]
+    },
+    "PcBudgetLine": {
+      "title": "PcBudgetLine",
+      "description": "Ligne du bordereau 3P ou d'avenant rattachée à un chantier.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["3p", "avenant"] },
+        "poste": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "libelle": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "unite": { "type": "string", "maxLength": 24 },
+        "qtePrevue": { "type": "number" },
+        "pu": { "type": "number" },
+        "qteRealisee": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "ref": { "type": "string", "maxLength": 80 },
+        "code": { "type": "string", "maxLength": 80 },
+        "remarques": { "type": "string", "maxLength": 2000 },
+        "avenantType": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "kind", "poste", "libelle", "unite", "qtePrevue", "pu", "qteRealisee", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "PcTroncon": {
+      "title": "PcTroncon",
+      "description": "Tronçon d'égouttage ou de voirie encodé dans l'onglet 2 de Project-Controler V2.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "ordreEncodage": { "type": "number" },
+        "de": { "type": "string", "maxLength": 40 },
+        "a": { "type": "string", "maxLength": 40 },
+        "long": { "type": "number" },
+        "p_amo": { "type": "number" },
+        "p_ava": { "type": "number" },
+        "sf": { "type": "number" },
+        "fond": { "type": "number" },
+        "rev": { "type": "number" },
+        "epExist": { "type": "number" },
+        "natureTuyau": { "type": "string", "maxLength": 40 },
+        "dn": { "type": "number" },
+        "diamExt": { "type": "number" },
+        "milieu": { "type": "string", "maxLength": 40 },
+        "remblaiType": { "type": "string", "maxLength": 60 },
+        "chauxPourcent": { "type": "number" },
+        "d9000Type": { "type": "string", "maxLength": 40 },
+        "fait": { "type": "boolean" },
+        "lt_force": { "type": "number" },
+        "insp_porter": { "type": "boolean" },
+        "insp_qte": { "type": "number" },
+        "cet_porter": { "type": "boolean" },
+        "cet_qte": { "type": "number" },
+        "cet_porteeA": { "type": "string", "maxLength": 32 },
+        "hasRocheux": { "type": "boolean" },
+        "rocheuxL": { "type": "number" },
+        "rocheuxP": { "type": "number" },
+        "hasCompact": { "type": "boolean" },
+        "compactL": { "type": "number" },
+        "compactP": { "type": "number" },
+        "hasRemplacement": { "type": "boolean" },
+        "remplacementL": { "type": "number" },
+        "remplacementP": { "type": "number" },
+        "hasBlindage": { "type": "boolean" },
+        "blindageL": { "type": "number" },
+        "blindageP": { "type": "number" },
+        "avecEnrobage": { "type": "boolean" },
+        "cvAmoDint": { "type": "number" },
+        "cvAmoH": { "type": "number" },
+        "cvAvaDint": { "type": "number" },
+        "cvAvaH": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "projectId", "ref", "ordreEncodage", "de", "a", "long",
+        "p_amo", "p_ava", "sf", "fond", "rev", "epExist", "natureTuyau", "dn", "diamExt",
+        "milieu", "remblaiType", "chauxPourcent", "d9000Type", "fait",
+        "insp_porter", "cet_porter", "cet_porteeA",
+        "hasRocheux", "rocheuxL", "rocheuxP",
+        "hasCompact", "compactL", "compactP",
+        "hasRemplacement", "remplacementL", "remplacementP",
+        "hasBlindage", "blindageL", "blindageP",
+        "avecEnrobage", "cvAmoDint", "cvAmoH", "cvAvaDint", "cvAvaH",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "PcCarnetState": {
+      "title": "PcCarnetState",
+      "description": "État unitaire du carnet de mesurage (ligne manuelle, statut EA, surcharge, chambre CV, voirie/démolition, justification ou détail EA).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stateType": { "type": "string", "enum": ["manual_line", "statut_ligne", "override", "cv_auto", "voirie_config", "demolition_config", "observation_override", "justif_cumul", "ea_detail"] },
+        "key": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "posteId": { "type": "string", "maxLength": 80 },
+        "libelle": { "type": "string", "maxLength": 300 },
+        "unite": { "type": "string", "maxLength": 24 },
+        "formuleTxt": { "type": "string", "maxLength": 600 },
+        "quantite": { "type": "number" },
+        "qteSnapshot": { "type": "number" },
+        "valNum": { "type": "number" },
+        "valNum2": { "type": "number" },
+        "porteeA": { "type": "string", "maxLength": 32 },
+        "coche": { "type": "boolean" },
+        "deverrouille": { "type": "boolean" },
+        "ignored": { "type": "boolean" },
+        "posteIdSnapshot": { "type": "string", "maxLength": 80 },
+        "annotation": { "type": "string", "maxLength": 500 },
+        "formuleSupplement": { "type": "string", "maxLength": 500 },
+        "textValue": { "type": "string", "maxLength": 1000 },
+        "layerKey": { "type": "string", "maxLength": 60 },
+        "lExpr": { "type": "string", "maxLength": 120 },
+        "wExpr": { "type": "string", "maxLength": 120 },
+        "eExpr": { "type": "string", "maxLength": 120 },
+        "l": { "type": "number" },
+        "w": { "type": "number" },
+        "e": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "stateType", "key", "createdAt", "updatedAt"]
+    },
+    "PcMeasurement": {
+      "title": "PcMeasurement",
+      "description": "Relevé de mesurage par tronçon lié à un poste du bordereau.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lineId": { "type": "string", "maxLength": 128 },
+        "poste": { "type": "string", "maxLength": 40 },
+        "troncon": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "longueur": { "type": "number" },
+        "largeur": { "type": "number" },
+        "hauteur": { "type": "number" },
+        "quantite": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10 },
+        "note": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "troncon", "quantite", "date", "createdAt", "updatedAt"]
+    },
+    "PcEaStatement": {
+      "title": "PcEaStatement",
+      "description": "État d'avancement (EA) validé ou en cours sur un chantier.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "numero": { "type": "number" },
+        "indice": { "type": "string", "maxLength": 24 },
+        "date": { "type": "string", "maxLength": 10 },
+        "montant": { "type": "number" },
+        "statut": { "type": "string", "enum": ["valide", "en_cours"] },
+        "note": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "numero", "date", "montant", "statut", "createdAt", "updatedAt"]
+    },
+    "PcDelayEvent": {
+      "title": "PcDelayEvent",
+      "description": "Événement de la feuille de délai Project-Controler (prioritaire sur Calendrier et JDT).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["intemperie", "conge", "ferie", "arret", "prolongation"] },
+        "startDate": { "type": "string", "maxLength": 10 },
+        "endDate": { "type": "string", "maxLength": 10 },
+        "durationDays": { "type": "number" },
+        "unite": { "type": "string", "enum": ["JO", "JC"] },
+        "motif": { "type": "string", "maxLength": 240 },
+        "observation": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "kind", "startDate", "endDate", "durationDays", "unite", "motif", "createdAt", "updatedAt"]
+    },
+    "JdtEntry": {
+      "title": "JdtEntry",
+      "description": "Page du Journal des Travaux (JDT) reliée à un chantier et synchronisée en priorité avec Project-Controler.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "periodStart": { "type": "string", "maxLength": 10 },
+        "periodEnd": { "type": "string", "maxLength": 10 },
+        "journalNum": { "type": "number" },
+        "horaireDebut": { "type": "string", "maxLength": 5 },
+        "horaireFin": { "type": "string", "maxLength": 5 },
+        "prepose": { "type": "string", "maxLength": 120 },
+        "tempMatin": { "type": "string", "maxLength": 20 },
+        "tempApresMidi": { "type": "string", "maxLength": 20 },
+        "meteo": { "type": "string", "maxLength": 200 },
+        "etatAtmo": { "type": "array", "description": "0 à 12 conditions atmosphériques." },
+        "specialType": { "type": "string", "enum": ["normal", "intemperie", "conge", "statage", "ferie"] },
+        "prioritySource": { "type": "string", "enum": ["manual", "feuille-delai"] },
+        "ouvriersCount": { "type": "number" },
+        "ouvriersSummary": { "type": "string", "maxLength": 1000 },
+        "ouvriersList": { "type": "array", "description": "0 à 15 lignes structurées { firme, metier, nbre }." },
+        "travaux": { "type": "string", "maxLength": 5000 },
+        "materiel": { "type": "string", "maxLength": 2000 },
+        "materiaux": { "type": "string", "maxLength": 2000 },
+        "essais": { "type": "string", "maxLength": 2000 },
+        "evenements": { "type": "string", "maxLength": 2000 },
+        "decisions": { "type": "string", "maxLength": 2000 },
+        "visites": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["draft", "completed", "signed"] },
+        "sigEntrepreneur": { "type": "string", "maxLength": 120 },
+        "sigSurveillant": { "type": "string", "maxLength": 120 },
+        "signedControleurAt": { "type": "string", "maxLength": 40 },
+        "signedControleurName": { "type": "string", "maxLength": 120 },
+        "signedControleurHash": { "type": "string", "maxLength": 128 },
+        "signedControleurMethod": { "type": "string", "enum": ["", "internal-sha256", "eid-pdf"] },
+        "signedControleurEidVerified": { "type": "boolean" },
+        "signedControleurCertSubject": { "type": "string", "maxLength": 160 },
+        "signedControleurCertIssuer": { "type": "string", "maxLength": 160 },
+        "signedControleurCertSerial": { "type": "string", "maxLength": 80 },
+        "signedControleurCertThumbprint": { "type": "string", "maxLength": 64 },
+        "signedControleurCertValidTo": { "type": "string", "maxLength": 40 },
+        "signedControleurPdfSha256": { "type": "string", "maxLength": 64 },
+        "signedLecteurAt": { "type": "string", "maxLength": 40 },
+        "signedLecteurName": { "type": "string", "maxLength": 120 },
+        "signedLecteurHash": { "type": "string", "maxLength": 128 },
+        "signedLecteurMethod": { "type": "string", "enum": ["", "internal-sha256", "eid-pdf"] },
+        "signedLecteurEidVerified": { "type": "boolean" },
+        "signedLecteurCertSubject": { "type": "string", "maxLength": 160 },
+        "signedLecteurCertIssuer": { "type": "string", "maxLength": 160 },
+        "signedLecteurCertSerial": { "type": "string", "maxLength": 80 },
+        "signedLecteurCertThumbprint": { "type": "string", "maxLength": 64 },
+        "signedLecteurCertValidTo": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "projectId", "date", "periodEnd", "journalNum",
+        "horaireDebut", "horaireFin", "prepose", "tempMatin", "tempApresMidi",
+        "meteo", "specialType", "prioritySource", "ouvriersCount", "ouvriersSummary",
+        "travaux", "materiel", "materiaux", "essais", "evenements",
+        "decisions", "visites", "status", "sigEntrepreneur", "sigSurveillant",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SiteRemark": {
+      "title": "SiteRemark",
+      "description": "Remarque de chantier avec cycle à corriger -> levée -> clôturée et chaînage des contre-remarques.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "chainId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chainNumber": { "type": "number" },
+        "chainOrder": { "type": "number" },
+        "parentRemarkId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["a_corriger", "levee", "cloturee"] },
+        "location": { "type": "string", "maxLength": 180 },
+        "createdDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "createdText": { "type": "string", "maxLength": 2000 },
+        "createdPhotoId": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdByEmail": { "type": "string", "maxLength": 254 },
+        "resolutionDate": { "type": "string", "maxLength": 10 },
+        "resolutionText": { "type": "string", "maxLength": 2000 },
+        "resolutionPhotoId": { "type": "string", "maxLength": 128 },
+        "resolvedByRole": { "type": "string", "enum": ["", "controleur", "conducteur"] },
+        "resolvedByName": { "type": "string", "maxLength": 120 },
+        "resolvedByEmail": { "type": "string", "maxLength": 254 },
+        "closedDate": { "type": "string", "maxLength": 10 },
+        "closedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "projectId", "chainId", "chainNumber", "chainOrder", "parentRemarkId",
+        "status", "location", "createdDate", "createdText", "createdPhotoId", "createdByName",
+        "createdByEmail", "resolutionDate", "resolutionText", "resolutionPhotoId",
+        "resolvedByRole", "resolvedByName", "resolvedByEmail", "closedDate", "closedByName",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SiteRemarkPhoto": {
+      "title": "SiteRemarkPhoto",
+      "description": "Photo compressée JPEG/WebP stockée à part des lignes de remarques pour optimiser les lectures.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "remarkId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "stage": { "type": "string", "enum": ["creation", "resolution"] },
+        "dataUrl": { "type": "string", "maxLength": 220000 },
+        "uploadedByRole": { "type": "string", "enum": ["controleur", "conducteur"] },
+        "uploadedByEmail": { "type": "string", "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "projectId", "remarkId", "stage", "dataUrl", "uploadedByRole", "uploadedByEmail", "createdAt"]
+    },
+    "ConductorGrant": {
+      "title": "ConductorGrant",
+      "description": "Accès conducteur temporaire et révocable par chantier (remarques + JDT lecture seule optionnel).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectCode": { "type": "string", "maxLength": 64 },
+        "projectName": { "type": "string", "maxLength": 180 },
+        "controllerName": { "type": "string", "maxLength": 120 },
+        "conductorEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "conductorName": { "type": "string", "maxLength": 120 },
+        "allowRemarks": { "type": "boolean" },
+        "allowJdt": { "type": "boolean" },
+        "jdtRole": { "type": "string", "enum": ["none", "co-redacteur", "controleur"] },
+        "enabled": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "projectId", "projectCode", "projectName", "controllerName",
+        "conductorEmail", "conductorName", "allowRemarks", "allowJdt", "enabled",
+        "expiresAt", "createdAt", "updatedAt"
+      ]
+    },
+    "PhotoSyncRoom": {
+      "title": "PhotoSyncRoom",
+      "description": "Salle éphémère de signalisation WebRTC (SDP uniquement, aucune photo stockée dans Firestore) pour transférer en direct les photos locales Remarques du GSM vers le PC.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "status": { "type": "string", "enum": ["waiting", "offer_ready", "answer_ready", "done"] },
+        "offerSdp": { "type": "string", "maxLength": 20000 },
+        "answerSdp": { "type": "string", "maxLength": 20000 },
+        "projectFilter": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "code", "status", "offerSdp", "answerSdp", "projectFilter", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/accessControl/{emailId}": {
+      "schema": { "$ref": "#/entities/AccessControlEntry" },
+      "description": "Liste blanche des adresses e-mail autorisées à ouvrir B.O.C, avec rôle et accès aux 3 applis."
+    },
+    "/controllers/{controllerId}": {
+      "schema": { "$ref": "#/entities/ControllerProfile" },
+      "description": "Profil unique lié au compte du contrôleur et configuration verrouillée des 3 liens."
+    },
+    "/controllers/{controllerId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Chantiers actifs liés à Project-Controler (couleurs, planning Gantt, marché révisé, EA, délai)."
+    },
+    "/controllers/{controllerId}/todos/{todoId}": {
+      "schema": { "$ref": "#/entities/TodoItem" },
+      "description": "To-Do liste isolée par contrôleur."
+    },
+    "/controllers/{controllerId}/calendarEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CalendarEntry" },
+      "description": "Annotations calendrier paramétrées et intempéries/JC synchronisées depuis Project-Controler."
+    },
+    "/controllers/{controllerId}/notebooks/{noteId}": {
+      "schema": { "$ref": "#/entities/NotebookItem" },
+      "description": "Post-it / blocs-notes isolés par contrôleur."
+    },
+    "/controllers/{controllerId}/pcDossiers/{projectId}": {
+      "schema": { "$ref": "#/entities/PcDossierMeta" },
+      "description": "Infos administratives, paramètres JDT et base de délai par chantier Project-Controler V2."
+    },
+    "/controllers/{controllerId}/pcBudgetLines/{lineId}": {
+      "schema": { "$ref": "#/entities/PcBudgetLine" },
+      "description": "Lignes de bordereau 3P et avenants par chantier."
+    },
+    "/controllers/{controllerId}/pcTroncons/{tronconId}": {
+      "schema": { "$ref": "#/entities/PcTroncon" },
+      "description": "Tronçons d'égouttage et paramètres techniques par chantier (Onglet 2 Project-Controler V2)."
+    },
+    "/controllers/{controllerId}/pcCarnetStates/{stateId}": {
+      "schema": { "$ref": "#/entities/PcCarnetState" },
+      "description": "États unitaires du carnet de mesurage, voirie, démolition, justifications cumul et détails EA."
+    },
+    "/controllers/{controllerId}/pcMeasurements/{measId}": {
+      "schema": { "$ref": "#/entities/PcMeasurement" },
+      "description": "Carnet de mesurage par tronçon rattaché aux chantiers."
+    },
+    "/controllers/{controllerId}/pcEaStatements/{eaId}": {
+      "schema": { "$ref": "#/entities/PcEaStatement" },
+      "description": "États d'avancement (EA) des chantiers."
+    },
+    "/controllers/{controllerId}/pcDelayEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/PcDelayEvent" },
+      "description": "Feuilles de délai Project-Controler (source prioritaire)."
+    },
+    "/controllers/{controllerId}/jdtEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JdtEntry" },
+      "description": "Journaux des Travaux (JDT) reliés aux chantiers et feuilles de délai."
+    },
+    "/controllers/{controllerId}/siteRemarks/{remarkId}": {
+      "schema": { "$ref": "#/entities/SiteRemark" },
+      "description": "Tableau de suivi des remarques de chantier et chaînes de contre-remarques."
+    },
+    "/controllers/{controllerId}/siteRemarkPhotos/{photoId}": {
+      "schema": { "$ref": "#/entities/SiteRemarkPhoto" },
+      "description": "Photos compressées des remarques et contre-remarques de chantier."
+    },
+    "/controllers/{controllerId}/projects/{projectId}/conductorAccess/{emailId}": {
+      "schema": { "$ref": "#/entities/ConductorGrant" },
+      "description": "Master Gate des accès conducteurs temporaires par chantier et adresse e-mail."
+    },
+    "/conductorDirectory/{grantId}": {
+      "schema": { "$ref": "#/entities/ConductorGrant" },
+      "description": "Index de découverte des accès conducteurs temporaires sans collectionGroup."
+    },
+    "/controllers/{controllerId}/photoSyncRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/PhotoSyncRoom" },
+      "description": "Signalisation WebRTC éphémère (propriétaire uniquement) pour le transfert direct de photos GSM vers PC."
+    }
+  }
+}
