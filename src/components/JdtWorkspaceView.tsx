@@ -178,6 +178,7 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
   onOpenConductorAccess,
 }) => {
   const jsonImportRef = useRef<HTMLInputElement | null>(null);
+  const jdtJsonImportRef = useRef<HTMLInputElement | null>(null);
   const today = todayIsoLocal();
 
   // Dashboard filters & grid cols
@@ -262,6 +263,119 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
   const [eidCertEntries, setEidCertEntries] = useState<JdtEntry[] | null>(null);
   const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>({});
   const [printEntries, setPrintEntries] = useState<Array<{ entry: JdtEntry; project: Project; meta?: PcDossierMeta }>>([]);
+  const [jdtImportBusy, setJdtImportBusy] = useState(false);
+  const [jdtImportFeedback, setJdtImportFeedback] = useState<string | null>(null);
+
+  const handleImportJdtJsonFile = async (file: File, project: Project) => {
+    setJdtImportBusy(true);
+    setJdtImportFeedback('Lecture du fichier JSON…');
+    try {
+      const text = (await file.text()).replace(/^\uFEFF/, '');
+      const parsed: unknown = JSON.parse(text);
+      const rawList = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>).jdtEntries)
+        ? ((parsed as Record<string, unknown>).jdtEntries as unknown[])
+        : null;
+      if (!rawList || rawList.length === 0) {
+        setJdtImportFeedback('Aucune fiche JDT trouvée dans ce fichier JSON.');
+        return;
+      }
+      const existingByDate = new Map<string, JdtEntry>();
+      jdtEntries
+        .filter((e) => e.projectId === project.id && e.date)
+        .forEach((e) => existingByDate.set(e.date, e));
+
+      let created = 0;
+      let updated = 0;
+      for (let i = 0; i < rawList.length; i += 1) {
+        const item = rawList[i];
+        if (!item || typeof item !== 'object') continue;
+        const r = item as Record<string, unknown>;
+        const dateStr = typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : '';
+        if (!dateStr) continue;
+        setJdtImportFeedback(`Importation ${i + 1} / ${rawList.length}…`);
+        const specialType: JdtSpecialType =
+          r.specialType === 'intemperie' ||
+          r.specialType === 'conge' ||
+          r.specialType === 'statage' ||
+          r.specialType === 'ferie'
+            ? r.specialType
+            : 'normal';
+        const status =
+          r.status === 'signed' || r.status === 'completed' ? r.status : 'draft';
+        const ouvriersList: JdtOuvrierRow[] = Array.isArray(r.ouvriersList)
+          ? r.ouvriersList
+              .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === 'object'))
+              .slice(0, 15)
+              .map((row) => ({
+                firme: String(row.firme || '').slice(0, 120),
+                metier: String(row.metier || '').slice(0, 120),
+                nbre: Math.max(0, Math.min(5000, Math.round(Number(row.nbre) || 0))),
+              }))
+          : [];
+        const etatAtmo = Array.isArray(r.etatAtmo)
+          ? r.etatAtmo.map((x) => String(x || '').slice(0, 60)).filter(Boolean).slice(0, 12)
+          : [];
+        const payload: Omit<JdtEntry, 'id'> = {
+          projectId: project.id,
+          date: dateStr,
+          periodStart:
+            typeof r.periodStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.periodStart)
+              ? r.periodStart
+              : '',
+          periodEnd:
+            typeof r.periodEnd === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.periodEnd)
+              ? r.periodEnd
+              : '',
+          journalNum: Math.max(0, Math.min(100000, Math.round(Number(r.journalNum) || i + 1))),
+          horaireDebut: normalizeTimeStr(r.horaireDebut, '08:00'),
+          horaireFin: normalizeTimeStr(r.horaireFin, '16:00'),
+          prepose: String(r.prepose || controllerName || '').slice(0, 120),
+          tempMatin: String(r.tempMatin || '').slice(0, 20),
+          tempApresMidi: String(r.tempApresMidi || '').slice(0, 20),
+          meteo: String(r.meteo || '').slice(0, 200),
+          etatAtmo,
+          specialType,
+          prioritySource: r.prioritySource === 'feuille-delai' ? 'feuille-delai' : 'manual',
+          ouvriersCount: Math.max(0, Math.min(5000, Math.round(Number(r.ouvriersCount) || 0))),
+          ouvriersSummary: String(r.ouvriersSummary || '').slice(0, 1000),
+          ouvriersList,
+          travaux: String(r.travaux || '').slice(0, 5000),
+          materiel: String(r.materiel || '').slice(0, 2000),
+          materiaux: String(r.materiaux || '').slice(0, 2000),
+          essais: String(r.essais || '').slice(0, 2000),
+          evenements: String(r.evenements || '').slice(0, 2000),
+          decisions: String(r.decisions || '').slice(0, 2000),
+          visites: String(r.visites || '').slice(0, 1000),
+          status,
+          sigEntrepreneur: String(r.sigEntrepreneur || '').slice(0, 120),
+          sigSurveillant: String(r.sigSurveillant || '').slice(0, 120),
+          signedControleurAt: String(r.signedControleurAt || '').slice(0, 40),
+          signedControleurName: String(r.signedControleurName || '').slice(0, 120),
+          signedControleurHash: String(r.signedControleurHash || '').slice(0, 128),
+        };
+        const existing = existingByDate.get(dateStr);
+        if (existing) {
+          await onUpdateJdt(existing.id, payload);
+          updated += 1;
+        } else {
+          await onCreateJdt(payload);
+          created += 1;
+        }
+      }
+      setJdtImportFeedback(
+        `Import terminé : ${created} ajoutée(s), ${updated} mise(s) à jour.`
+      );
+      window.setTimeout(() => {
+        setJdtImportFeedback((curr) => (curr && curr.startsWith('Import terminé') ? null : curr));
+      }, 6000);
+    } catch {
+      setJdtImportFeedback('Impossible de lire le fichier JSON des JDT.');
+    } finally {
+      setJdtImportBusy(false);
+    }
+  };
 
   useEffect(() => {
     const onAfterPrint = () => {
@@ -1861,6 +1975,28 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={jdtJsonImportRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) {
+                  void handleImportJdtJsonFile(file, activeProject);
+                }
+              }}
+            />
+            <button
+              type="button"
+              disabled={jdtImportBusy}
+              onClick={() => jdtJsonImportRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-60"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Importer JDT (.json)
+            </button>
             {allowProjectControler && onOpenProjectControlerDelay && (
               <button
                 type="button"
@@ -1881,6 +2017,12 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
             </button>
           </div>
         </div>
+
+        {jdtImportFeedback && (
+          <div className="no-print px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-900 text-xs font-semibold">
+            {jdtImportFeedback}
+          </div>
+        )}
 
         {/* 3 Onglets */}
         <div className="no-print grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200">
