@@ -144,6 +144,7 @@ import { ConfigVoirieDemolModal } from './pc/ConfigVoirieDemolModal';
 import { CloseArchiveModal } from './pc/CloseArchiveModal';
 import { ArchiveViewerModal } from './pc/ArchiveViewerModal';
 import {
+  extractJsonFileVersionIso,
   formatJsonVersionDate,
   recordJsonVersion,
   useJsonVersionStore,
@@ -1836,6 +1837,12 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
             if (onRestoreArchiveBundle) {
               const restoredId = await onRestoreArchiveBundle(arch);
               if (restoredId) {
+                recordJsonVersion('import', {
+                  uid: controllerUid,
+                  projectId: restoredId,
+                  fileName: jf.name,
+                  at: extractJsonFileVersionIso(rawObj, jf),
+                });
                 localDirtyUntilRef.current = 0;
                 clearPendingTimersForProject(restoredId);
                 pendingImportedIdRef.current = restoredId;
@@ -2050,14 +2057,26 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                 <Upload className="w-3.5 h-3.5" />
                 Importer (.JSON / .XLSX)
               </button>
-              <span
-                className="text-[10px] leading-tight text-slate-500 whitespace-nowrap"
-                title={jsonVersions.lastImport?.fileName || undefined}
-              >
-                {jsonVersions.lastImport?.at
+              {(() => {
+                const latestUpdatedMs = Math.max(
+                  0,
+                  ...projects.map((p) => p.updatedAtMs || 0),
+                  ...pcDossiers.map((d) => d.updatedAtMs || 0)
+                );
+                const label = jsonVersions.lastImport?.at
                   ? `Version lue : ${formatJsonVersionDate(jsonVersions.lastImport.at)}`
-                  : 'Aucun import enregistré'}
-              </span>
+                  : latestUpdatedMs > 0
+                  ? `Dernière version : ${formatJsonVersionDate(new Date(latestUpdatedMs).toISOString())}`
+                  : 'Aucun import enregistré';
+                return (
+                  <span
+                    className="text-[10px] leading-tight text-slate-500 whitespace-nowrap"
+                    title={jsonVersions.lastImport?.fileName || undefined}
+                  >
+                    {label}
+                  </span>
+                );
+              })()}
             </div>
             <button
               type="button"
@@ -6418,41 +6437,38 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
 
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="bg-white rounded-xl border border-slate-200 p-3">
-                <div className="text-[10px] uppercase font-semibold text-slate-500">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-2xs">
+                <div className="text-xs font-medium text-slate-500">
                   EA validés
                 </div>
-                <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
-                  {eas.length}{' '}
-                  <span className="text-xs font-medium text-emerald-700">
-                    ({fmtFr(pctAvancement, 1)}%)
-                  </span>
+                <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+                  {eas.length}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-3">
-                <div className="text-[10px] uppercase font-semibold text-slate-500">
+              <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-2xs">
+                <div className="text-xs font-medium text-slate-500">
                   Cumul facturé
                 </div>
-                <div className="text-base font-bold font-mono text-emerald-700 mt-0.5">
+                <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
                   {fmtEur(totalValide)}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-3">
-                <div className="text-[10px] uppercase font-semibold text-slate-500">
+              <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-2xs">
+                <div className="text-xs font-medium text-slate-500">
                   Dernier EA
                 </div>
-                <div className="text-sm font-bold text-slate-900 mt-0.5 truncate">
-                  {dernierEa ? `${dernierEa.indice} · ${fmtEur(dernierEa.montant)}` : '—'}
+                <div className="text-2xl font-bold font-mono tabular-nums text-[#0B4499] mt-1">
+                  {dernierEa ? fmtEur(dernierEa.montant) : '—'}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-3">
-                <div className="text-[10px] uppercase font-semibold text-slate-500">
+              <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-2xs">
+                <div className="text-xs font-medium text-slate-500">
                   Reste sur marché
                 </div>
                 <div
-                  className={`text-base font-bold font-mono mt-0.5 ${
-                    resteMarche < 0 ? 'text-rose-600' : 'text-[#0B4499]'
+                  className={`text-2xl font-bold font-mono tabular-nums mt-1 ${
+                    resteMarche < 0 ? 'text-rose-600' : 'text-slate-900'
                   }`}
                 >
                   {fmtEur(resteMarche)}
@@ -6460,317 +6476,438 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Historique des EA validés ({eas.length})
-                </h2>
-              </div>
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => void exportEaValidesExcel(v2)}
                 disabled={eas.length === 0}
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                className="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-400/80 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold disabled:opacity-40 cursor-pointer transition-colors"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
-                Excel EA Validés
+                Export Excel (Synthèse + Détail)
               </button>
             </div>
 
             {eas.length === 0 ? (
-              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
                 Aucun état d’avancement validé pour ce chantier.
               </div>
             ) : (
-              <div className="space-y-3">
-                {eas.map((ea, idx) => {
-                  const isExp = expandedEaIdx === idx;
-                  return (
-                    <div
-                      key={`${ea.id || ea.indice}-${idx}`}
-                      className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs"
-                    >
-                      <div className="p-4 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-                          <input
-                            type="text"
-                            defaultValue={ea.indice}
-                            key={`ind-${ea.id || idx}-${ea.indice}`}
-                            onBlur={(e) => {
-                              const nextInd = e.target.value.trim();
-                              if (!nextInd || nextInd === ea.indice) return;
-                              if (eas.some((other, oi) => oi !== idx && other.indice === nextInd)) {
-                                e.target.value = ea.indice;
-                                onNotify?.(`L'indice "${nextInd}" existe déjà.`);
-                                return;
-                              }
-                              const oldInd = ea.indice;
-                              persistEaChanges(idx, { ...ea, indice: nextInd });
-                              updateV2((prev) => {
-                                const st = { ...(prev.carnetMesurage.statutsLignes || {}) };
-                                Object.entries(st).forEach(([k, val]) => {
-                                  if (val.porteeA === oldInd) {
-                                    st[k] = { ...val, porteeA: nextInd };
-                                  }
-                                });
-                                const man = (prev.carnetMesurage.lignesManuelles || []).map((m) =>
-                                  m.porteeA === oldInd ? { ...m, porteeA: nextInd } : m
-                                );
-                                const tr = (prev.tronconsEgout || []).map((t) =>
-                                  t.cet_porteeA === oldInd ? { ...t, cet_porteeA: nextInd } : t
-                                );
-                                return {
-                                  ...prev,
-                                  historiqueEA: prev.historiqueEA.map((item, i) =>
-                                    i === idx ? { ...item, indice: nextInd } : item
-                                  ),
-                                  tronconsEgout: tr,
-                                  carnetMesurage: {
-                                    ...prev.carnetMesurage,
-                                    statutsLignes: st,
-                                    lignesManuelles: man,
-                                  },
-                                };
-                              }, 'all');
-                            }}
-                            aria-label="Indice EA"
-                            className="w-24 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-xs text-center border border-emerald-200"
-                          />
-                          <div className="text-sm font-bold text-slate-900 font-mono">
-                            {fmtEur(ea.montant)}
-                          </div>
-                          <input
-                            type="date"
-                            value={ea.date || ''}
-                            onChange={(e) => persistEaChanges(idx, { ...ea, date: e.target.value })}
-                            aria-label="Date EA"
-                            className="px-2 py-1 rounded border border-slate-200 text-xs font-mono text-slate-700"
-                          />
-                          <span className="text-[11px] text-slate-500">
-                            {(ea.detailParPoste || []).length} poste(s)
-                          </span>
-                          <input
-                            type="text"
-                            defaultValue={ea.remarque || ''}
-                            key={`rem-${ea.id || idx}-${ea.remarque || ''}`}
-                            placeholder="Remarque / période..."
-                            onBlur={(e) => {
-                              const val = e.target.value;
-                              if (val === (ea.remarque || '')) return;
-                              persistEaChanges(idx, { ...ea, remarque: val });
-                            }}
-                            className="flex-1 min-w-[160px] px-2 py-1 rounded border border-slate-200 text-xs text-slate-700"
-                          />
-                        </div>
-
-                        <div className="no-print flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedEaIdx(isExp ? null : idx)}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                          >
-                            {isExp ? 'Masquer détail' : 'Voir détail'}
-                          </button>
-
-                          {confirmDevaliderIdx === idx ? (
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => void handleDevaliderEa(idx)}
-                                className="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold cursor-pointer"
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border-collapse min-w-[880px]">
+                    <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-600">
+                      <tr>
+                        <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">
+                          N° EA
+                        </th>
+                        <th className="px-3 py-3 text-left font-semibold whitespace-nowrap">
+                          Date
+                        </th>
+                        <th className="px-3 py-3 text-left font-semibold">
+                          Remarque / Période
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold whitespace-nowrap">
+                          Montant EA (€)
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold whitespace-nowrap">
+                          Cumulé (€)
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold whitespace-nowrap">
+                          % Marché
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold whitespace-nowrap">
+                          Solde marché (€)
+                        </th>
+                        <th className="no-print px-4 py-3 text-right font-semibold whitespace-nowrap">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(() => {
+                        let runningCumul = 0;
+                        return eas.map((ea, idx) => {
+                          runningCumul =
+                            Math.round((runningCumul + (ea.montant || 0)) * 100) / 100;
+                          const pctMarche =
+                            totalBudget > 0 ? (runningCumul / totalBudget) * 100 : 0;
+                          const soldeMarche =
+                            Math.round((totalBudget - runningCumul) * 100) / 100;
+                          const isExp = expandedEaIdx === idx;
+                          return (
+                            <React.Fragment key={`${ea.id || ea.indice}-${idx}`}>
+                              <tr
+                                onClick={() => setExpandedEaIdx(isExp ? null : idx)}
+                                className={`cursor-pointer transition-colors ${
+                                  isExp ? 'bg-sky-50/45' : 'hover:bg-slate-50/80'
+                                }`}
                               >
-                                Confirmer réouverture
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDevaliderIdx(null)}
-                                className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs cursor-pointer"
-                              >
-                                Annuler
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setConfirmDeleteEaIdx(null);
-                                setConfirmDevaliderIdx(idx);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                              Dévalider
-                            </button>
-                          )}
-
-                          {confirmDeleteEaIdx === idx ? (
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteEa(idx)}
-                                className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
-                              >
-                                Confirmer suppression
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteEaIdx(null)}
-                                className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs cursor-pointer"
-                              >
-                                Annuler
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setConfirmDevaliderIdx(null);
-                                setConfirmDeleteEaIdx(idx);
-                              }}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
-                              title="Supprimer cet EA de l’historique"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {isExp && (
-                        <div className="border-t border-slate-200 overflow-x-auto">
-                          <table className="w-full text-xs border-collapse">
-                            <thead className="bg-slate-100 text-slate-700">
-                              <tr>
-                                <th className="px-3 py-1.5 text-center">Poste</th>
-                                <th className="px-3 py-1.5 text-left">Libellé</th>
-                                <th className="px-3 py-1.5 text-right">Qté validée</th>
-                                <th className="px-3 py-1.5 text-right">PU (€)</th>
-                                <th className="px-3 py-1.5 text-right">Montant (€)</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                              {(ea.detailParPoste || []).map((dp, di) => {
-                                const posteRefObj = allPostes.find((p) => p.id === dp.posteId);
-                                const pu =
-                                  dp.pu && dp.pu > 0
-                                    ? dp.pu
-                                    : posteRefObj?.pu ??
-                                      (dp.qte
-                                        ? Math.round(((dp.montant || 0) / dp.qte) * 10000) / 10000
-                                        : 0);
-                                const orig = dp.qteOrigine ?? dp.qte;
-                                const modified = Math.abs((dp.qte || 0) - orig) > 0.0005;
-                                return (
-                                  <tr key={`${dp.posteId}-${di}`} className="hover:bg-slate-50/70">
-                                    <td className="px-3 py-1.5 text-center font-mono font-bold">
-                                      <div>{dp.posteId}</div>
-                                      {posteRefObj?.ref && (
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <span className="text-slate-400">
+                                      {isExp ? (
+                                        <ChevronDown className="w-3.5 h-3.5" />
+                                      ) : (
+                                        <ChevronRight className="w-3.5 h-3.5" />
+                                      )}
+                                    </span>
+                                    <input
+                                      type="text"
+                                      defaultValue={ea.indice}
+                                      key={`ind-${ea.id || idx}-${ea.indice}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onBlur={(e) => {
+                                        const nextInd = e.target.value.trim();
+                                        if (!nextInd || nextInd === ea.indice) return;
+                                        if (
+                                          eas.some(
+                                            (other, oi) =>
+                                              oi !== idx && other.indice === nextInd
+                                          )
+                                        ) {
+                                          e.target.value = ea.indice;
+                                          onNotify?.(`L'indice "${nextInd}" existe déjà.`);
+                                          return;
+                                        }
+                                        const oldInd = ea.indice;
+                                        persistEaChanges(idx, { ...ea, indice: nextInd });
+                                        updateV2((prev) => {
+                                          const st = {
+                                            ...(prev.carnetMesurage.statutsLignes || {}),
+                                          };
+                                          Object.entries(st).forEach(([k, val]) => {
+                                            if (val.porteeA === oldInd) {
+                                              st[k] = { ...val, porteeA: nextInd };
+                                            }
+                                          });
+                                          const man = (
+                                            prev.carnetMesurage.lignesManuelles || []
+                                          ).map((m) =>
+                                            m.porteeA === oldInd
+                                              ? { ...m, porteeA: nextInd }
+                                              : m
+                                          );
+                                          const tr = (prev.tronconsEgout || []).map((t) =>
+                                            t.cet_porteeA === oldInd
+                                              ? { ...t, cet_porteeA: nextInd }
+                                              : t
+                                          );
+                                          return {
+                                            ...prev,
+                                            historiqueEA: prev.historiqueEA.map((item, i) =>
+                                              i === idx
+                                                ? { ...item, indice: nextInd }
+                                                : item
+                                            ),
+                                            tronconsEgout: tr,
+                                            carnetMesurage: {
+                                              ...prev.carnetMesurage,
+                                              statutsLignes: st,
+                                              lignesManuelles: man,
+                                            },
+                                          };
+                                        }, 'all');
+                                      }}
+                                      aria-label="Indice EA"
+                                      className="w-20 bg-transparent border-b border-dashed border-slate-300 focus:border-[#0B4499] focus:outline-none text-[#0B4499] font-bold text-xs py-0.5"
+                                    />
+                                  </div>
+                                </td>
+                                <td className="px-3 py-3 whitespace-nowrap">
+                                  <input
+                                    type="date"
+                                    value={ea.date || ''}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) =>
+                                      persistEaChanges(idx, { ...ea, date: e.target.value })
+                                    }
+                                    aria-label="Date EA"
+                                    className="bg-transparent border-b border-dashed border-slate-300 focus:border-[#0B4499] focus:outline-none text-xs font-mono text-slate-700 py-0.5"
+                                  />
+                                </td>
+                                <td className="px-3 py-3 min-w-[200px]">
+                                  <input
+                                    type="text"
+                                    defaultValue={ea.remarque || ''}
+                                    key={`rem-${ea.id || idx}-${ea.remarque || ''}`}
+                                    placeholder="Ajouter une remarque..."
+                                    onClick={(e) => e.stopPropagation()}
+                                    onBlur={(e) => {
+                                      const val = e.target.value;
+                                      if (val === (ea.remarque || '')) return;
+                                      persistEaChanges(idx, { ...ea, remarque: val });
+                                    }}
+                                    className="w-full bg-transparent focus:outline-none focus:border-b focus:border-dashed focus:border-[#0B4499] text-xs text-slate-700 placeholder:text-slate-400 py-0.5"
+                                  />
+                                </td>
+                                <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                                  {fmtEur(ea.montant)}
+                                </td>
+                                <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-emerald-700 whitespace-nowrap">
+                                  {fmtEur(runningCumul)}
+                                </td>
+                                <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-amber-600 whitespace-nowrap">
+                                  {pctMarche.toFixed(1)} %
+                                </td>
+                                <td
+                                  className={`px-3 py-3 text-right font-mono tabular-nums font-bold whitespace-nowrap ${
+                                    soldeMarche < 0 ? 'text-rose-600' : 'text-slate-900'
+                                  }`}
+                                >
+                                  {fmtEur(soldeMarche)}
+                                </td>
+                                <td
+                                  className="no-print px-4 py-3 text-right whitespace-nowrap"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="inline-flex items-center justify-end gap-2.5">
+                                    {confirmDevaliderIdx === idx ? (
+                                      <div className="inline-flex items-center gap-1">
                                         <button
                                           type="button"
-                                          onClick={() =>
-                                            setQualiroutesState({ open: true, query: posteRefObj.ref || '' })
-                                          }
-                                          className="text-[10px] font-normal text-indigo-700 hover:underline cursor-pointer"
+                                          onClick={() => void handleDevaliderEa(idx)}
+                                          className="px-2 py-1 rounded bg-amber-600 text-white text-[11px] font-semibold cursor-pointer"
                                         >
-                                          {posteRefObj.ref}
+                                          Confirmer
                                         </button>
-                                      )}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-slate-700">
-                                      <div>{dp.posteLabel || posteRefObj?.desc || '—'}</div>
-                                      {posteRefObj?.remarques && posteRefObj.remarques.trim() !== '' && (
-                                        <div className="mt-1 px-2 py-1 rounded border border-amber-200 bg-amber-50/75 text-[11px] text-amber-950 whitespace-pre-wrap break-words leading-relaxed">
-                                          <span className="font-bold">Remarque MR : </span>
-                                          {posteRefObj.remarques}
-                                        </div>
-                                      )}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-right font-mono">
-                                      <div className="inline-flex items-center justify-end gap-1">
-                                        <input
-                                          type="text"
-                                          defaultValue={String(dp.qte)}
-                                          key={`dp-${ea.id || idx}-${dp.posteId}-${dp.qte}`}
-                                          onBlur={(e) => {
-                                            const val = evalMathExpr(e.target.value);
-                                            if (val === null || Math.abs(val - dp.qte) < 0.0001) return;
-                                            const nextDetails = (ea.detailParPoste || []).map((item, k) =>
-                                              k === di
-                                                ? {
-                                                    ...item,
-                                                    qteOrigine: item.qteOrigine ?? item.qte,
-                                                    qte: val,
-                                                    montant: calcMt(val, pu),
-                                                  }
-                                                : item
-                                            );
-                                            const nextTotal =
-                                              Math.round(
-                                                nextDetails.reduce((s, d) => s + (d.montant || 0), 0) * 100
-                                              ) / 100;
-                                            persistEaChanges(idx, {
-                                              ...ea,
-                                              detailParPoste: nextDetails,
-                                              montant: nextTotal,
-                                            });
-                                          }}
-                                          className={`w-24 px-1.5 py-0.5 rounded border text-right font-mono ${
-                                            modified
-                                              ? 'border-amber-400 bg-amber-50 font-bold text-amber-900'
-                                              : 'border-slate-200 bg-white'
-                                          }`}
-                                        />
-                                        {modified && (
-                                          <button
-                                            type="button"
-                                            title={`Rétablir quantité d’origine (${fmtFr(orig, 3)})`}
-                                            onClick={() => {
-                                              const nextDetails = (ea.detailParPoste || []).map(
-                                                (item, k) =>
-                                                  k === di
-                                                    ? {
-                                                        ...item,
-                                                        qte: orig,
-                                                        montant: calcMt(orig, pu),
-                                                      }
-                                                    : item
-                                              );
-                                              const nextTotal =
-                                                Math.round(
-                                                  nextDetails.reduce(
-                                                    (s, d) => s + (d.montant || 0),
-                                                    0
-                                                  ) * 100
-                                                ) / 100;
-                                              persistEaChanges(idx, {
-                                                ...ea,
-                                                detailParPoste: nextDetails,
-                                                montant: nextTotal,
-                                              });
-                                            }}
-                                            className="p-0.5 text-amber-700 hover:text-amber-900 cursor-pointer"
-                                          >
-                                            <RotateCcw className="w-3 h-3" />
-                                          </button>
-                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDevaliderIdx(null)}
+                                          className="px-2 py-1 rounded border border-slate-200 text-[11px] cursor-pointer"
+                                        >
+                                          Annuler
+                                        </button>
                                       </div>
-                                    </td>
-                                    <td className="px-3 py-1.5 text-right font-mono">
-                                      {fmtFr(pu, 2)}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-right font-mono font-semibold">
-                                      {fmtEur(dp.montant)}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setConfirmDeleteEaIdx(null);
+                                          setConfirmDevaliderIdx(idx);
+                                        }}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-900 cursor-pointer"
+                                        title="Dévalider cet EA et le rouvrir en cours"
+                                      >
+                                        <Lock className="w-3.5 h-3.5" />
+                                        Dévalider
+                                      </button>
+                                    )}
+
+                                    {confirmDeleteEaIdx === idx ? (
+                                      <div className="inline-flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => void handleDeleteEa(idx)}
+                                          className="px-2 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
+                                        >
+                                          Supprimer
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDeleteEaIdx(null)}
+                                          className="px-2 py-1 rounded border border-slate-200 text-[11px] cursor-pointer"
+                                        >
+                                          Non
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setConfirmDevaliderIdx(null);
+                                          setConfirmDeleteEaIdx(idx);
+                                        }}
+                                        className="p-1 rounded text-rose-600 hover:text-rose-800 hover:bg-rose-50 cursor-pointer"
+                                        title="Supprimer cet EA de l’historique"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+
+                              {isExp && (
+                                <tr className="bg-slate-50/60">
+                                  <td colSpan={8} className="p-0 border-t border-slate-200">
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full text-xs border-collapse">
+                                        <thead className="bg-slate-100 text-slate-700">
+                                          <tr>
+                                            <th className="px-3 py-1.5 text-center">Poste</th>
+                                            <th className="px-3 py-1.5 text-left">Libellé</th>
+                                            <th className="px-3 py-1.5 text-right">
+                                              Qté validée
+                                            </th>
+                                            <th className="px-3 py-1.5 text-right">PU (€)</th>
+                                            <th className="px-3 py-1.5 text-right">
+                                              Montant (€)
+                                            </th>
+                                          </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 bg-white">
+                                          {(ea.detailParPoste || []).map((dp, di) => {
+                                            const posteRefObj = allPostes.find(
+                                              (p) => p.id === dp.posteId
+                                            );
+                                            const pu =
+                                              dp.pu && dp.pu > 0
+                                                ? dp.pu
+                                                : posteRefObj?.pu ??
+                                                  (dp.qte
+                                                    ? Math.round(
+                                                        ((dp.montant || 0) / dp.qte) * 10000
+                                                      ) / 10000
+                                                    : 0);
+                                            const orig = dp.qteOrigine ?? dp.qte;
+                                            const modified =
+                                              Math.abs((dp.qte || 0) - orig) > 0.0005;
+                                            return (
+                                              <tr
+                                                key={`${dp.posteId}-${di}`}
+                                                className="hover:bg-slate-50/70"
+                                              >
+                                                <td className="px-3 py-1.5 text-center font-mono font-bold">
+                                                  <div>{dp.posteId}</div>
+                                                  {posteRefObj?.ref && (
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        setQualiroutesState({
+                                                          open: true,
+                                                          query: posteRefObj.ref || '',
+                                                        })
+                                                      }
+                                                      className="text-[10px] font-normal text-indigo-700 hover:underline cursor-pointer"
+                                                    >
+                                                      {posteRefObj.ref}
+                                                    </button>
+                                                  )}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-slate-700">
+                                                  <div>
+                                                    {dp.posteLabel ||
+                                                      posteRefObj?.desc ||
+                                                      '—'}
+                                                  </div>
+                                                  {posteRefObj?.remarques &&
+                                                    posteRefObj.remarques.trim() !== '' && (
+                                                      <div className="mt-1 px-2 py-1 rounded border border-amber-200 bg-amber-50/75 text-[11px] text-amber-950 whitespace-pre-wrap break-words leading-relaxed">
+                                                        <span className="font-bold">
+                                                          Remarque MR :{' '}
+                                                        </span>
+                                                        {posteRefObj.remarques}
+                                                      </div>
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right font-mono">
+                                                  <div className="inline-flex items-center justify-end gap-1">
+                                                    <input
+                                                      type="text"
+                                                      defaultValue={String(dp.qte)}
+                                                      key={`dp-${ea.id || idx}-${dp.posteId}-${dp.qte}`}
+                                                      onBlur={(e) => {
+                                                        const val = evalMathExpr(
+                                                          e.target.value
+                                                        );
+                                                        if (
+                                                          val === null ||
+                                                          Math.abs(val - dp.qte) < 0.0001
+                                                        )
+                                                          return;
+                                                        const nextDetails = (
+                                                          ea.detailParPoste || []
+                                                        ).map((item, k) =>
+                                                          k === di
+                                                            ? {
+                                                                ...item,
+                                                                qteOrigine:
+                                                                  item.qteOrigine ??
+                                                                  item.qte,
+                                                                qte: val,
+                                                                montant: calcMt(val, pu),
+                                                              }
+                                                            : item
+                                                        );
+                                                        const nextTotal =
+                                                          Math.round(
+                                                            nextDetails.reduce(
+                                                              (s, d) => s + (d.montant || 0),
+                                                              0
+                                                            ) * 100
+                                                          ) / 100;
+                                                        persistEaChanges(idx, {
+                                                          ...ea,
+                                                          detailParPoste: nextDetails,
+                                                          montant: nextTotal,
+                                                        });
+                                                      }}
+                                                      className={`w-24 px-1.5 py-0.5 rounded border text-right font-mono ${
+                                                        modified
+                                                          ? 'border-amber-400 bg-amber-50 font-bold text-amber-900'
+                                                          : 'border-slate-200 bg-white'
+                                                      }`}
+                                                    />
+                                                    {modified && (
+                                                      <button
+                                                        type="button"
+                                                        title={`Rétablir quantité d’origine (${fmtFr(orig, 3)})`}
+                                                        onClick={() => {
+                                                          const nextDetails = (
+                                                            ea.detailParPoste || []
+                                                          ).map((item, k) =>
+                                                            k === di
+                                                              ? {
+                                                                  ...item,
+                                                                  qte: orig,
+                                                                  montant: calcMt(orig, pu),
+                                                                }
+                                                              : item
+                                                          );
+                                                          const nextTotal =
+                                                            Math.round(
+                                                              nextDetails.reduce(
+                                                                (s, d) =>
+                                                                  s + (d.montant || 0),
+                                                                0
+                                                              ) * 100
+                                                            ) / 100;
+                                                          persistEaChanges(idx, {
+                                                            ...ea,
+                                                            detailParPoste: nextDetails,
+                                                            montant: nextTotal,
+                                                          });
+                                                        }}
+                                                        className="p-0.5 text-amber-700 hover:text-amber-900 cursor-pointer"
+                                                      >
+                                                        <RotateCcw className="w-3 h-3" />
+                                                      </button>
+                                                    )}
+                                                  </div>
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right font-mono">
+                                                  {fmtFr(pu, 2)}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right font-mono font-semibold">
+                                                  {fmtEur(dp.montant)}
+                                                </td>
+                                              </tr>
+                                            );
+                                          })}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
+                          );
+                        });
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -8396,17 +8533,35 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                 Importer (.json)
               </button>
               {(() => {
-                const projImport =
-                  jsonVersions.byProject[activeProject.id]?.lastImport ||
-                  jsonVersions.lastImport;
+                const projImport = jsonVersions.byProject[activeProject.id]?.lastImport;
+                const activeMeta = pcDossiers.find((d) => d.projectId === activeProject.id);
+                const lastSavedMs = Math.max(
+                  activeMeta?.updatedAtMs || 0,
+                  activeProject.updatedAtMs || 0
+                );
+                const importMs = projImport?.at ? new Date(projImport.at).getTime() : 0;
+                const displayText =
+                  projImport?.at && (!lastSavedMs || importMs >= lastSavedMs)
+                    ? `Import : ${formatJsonVersionDate(projImport.at, true)}`
+                    : lastSavedMs > 0
+                    ? `Version : ${formatJsonVersionDate(new Date(lastSavedMs).toISOString(), true)}`
+                    : projImport?.at
+                    ? `Import : ${formatJsonVersionDate(projImport.at, true)}`
+                    : 'Aucun import';
+                const tooltipParts = [
+                  projImport?.at
+                    ? `Dernier import : ${formatJsonVersionDate(projImport.at)}${projImport.fileName ? ` (${projImport.fileName})` : ''}`
+                    : null,
+                  lastSavedMs > 0
+                    ? `Dernière version enregistrée : ${formatJsonVersionDate(new Date(lastSavedMs).toISOString())}`
+                    : null,
+                ].filter(Boolean);
                 return (
                   <span
                     className="text-[9.5px] leading-tight text-slate-500 whitespace-nowrap"
-                    title={projImport?.fileName || undefined}
+                    title={tooltipParts.join(' · ') || undefined}
                   >
-                    {projImport?.at
-                      ? `Import : ${formatJsonVersionDate(projImport.at, true)}`
-                      : 'Aucun import'}
+                    {displayText}
                   </span>
                 );
               })()}
@@ -8424,14 +8579,27 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
               </button>
               {(() => {
                 const projExport = jsonVersions.byProject[activeProject.id]?.lastExport;
+                const activeMeta = pcDossiers.find((d) => d.projectId === activeProject.id);
+                const lastSavedMs = Math.max(
+                  activeMeta?.updatedAtMs || 0,
+                  activeProject.updatedAtMs || 0
+                );
+                const displayText = projExport?.at
+                  ? `Export : ${formatJsonVersionDate(projExport.at, true)}`
+                  : lastSavedMs > 0
+                  ? `Enreg. : ${formatJsonVersionDate(new Date(lastSavedMs).toISOString(), true)}`
+                  : 'Non exporté';
+                const tooltip = projExport?.at
+                  ? `Dernier export JSON : ${formatJsonVersionDate(projExport.at)}${projExport.fileName ? ` (${projExport.fileName})` : ''}`
+                  : lastSavedMs > 0
+                  ? `Dernier enregistrement : ${formatJsonVersionDate(new Date(lastSavedMs).toISOString())}`
+                  : undefined;
                 return (
                   <span
                     className="text-[9.5px] leading-tight text-slate-500 whitespace-nowrap"
-                    title={projExport?.fileName || undefined}
+                    title={tooltip}
                   >
-                    {projExport?.at
-                      ? `Export : ${formatJsonVersionDate(projExport.at, true)}`
-                      : 'Non exporté'}
+                    {displayText}
                   </span>
                 );
               })()}

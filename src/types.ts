@@ -65,6 +65,7 @@ export interface Project {
   startDate: string; // YYYY-MM-DD
   contractualEndDate: string; // YYYY-MM-DD (fin de délai selon Project-Controler / JC)
   estimatedEndDate: string; // YYYY-MM-DD (fin estimée par le contrôleur)
+  updatedAtMs?: number;
 }
 
 export type TodoPriority = 'Haute' | 'Normale' | 'Basse';
@@ -157,6 +158,7 @@ export interface PcDossierMeta {
   compteurTroncons?: number;
   ordreTroncons?: number;
   standbyPeriods?: JdtStandbyPeriod[];
+  updatedAtMs?: number;
 }
 
 export type PcBudgetKind = '3p' | 'avenant';

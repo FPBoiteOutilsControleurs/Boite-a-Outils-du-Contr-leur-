@@ -1208,6 +1208,12 @@ export default function App() {
                 fallbackContractual
               ),
               estimatedEndDate: estEnd,
+              updatedAtMs:
+                d.data().updatedAt && typeof d.data().updatedAt.toMillis === 'function'
+                  ? d.data().updatedAt.toMillis()
+                  : d.data().createdAt && typeof d.data().createdAt.toMillis === 'function'
+                  ? d.data().createdAt.toMillis()
+                  : 0,
             };
           })
         );
@@ -1418,6 +1424,12 @@ export default function App() {
             ordreTroncons:
               typeof raw.ordreTroncons === 'number' ? raw.ordreTroncons : 0,
             standbyPeriods: rawPeriods,
+            updatedAtMs:
+              raw.updatedAt && typeof raw.updatedAt.toMillis === 'function'
+                ? raw.updatedAt.toMillis()
+                : raw.createdAt && typeof raw.createdAt.toMillis === 'function'
+                ? raw.createdAt.toMillis()
+                : 0,
           };
         });
         mappedDossiers.forEach((m) => latestMetaByProjRef.current.set(m.projectId, m));

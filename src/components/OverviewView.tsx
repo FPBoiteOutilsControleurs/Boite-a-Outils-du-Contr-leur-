@@ -692,14 +692,25 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <Upload className="w-3.5 h-3.5 text-sky-700" />
                 <span>Importer / Sync (.JSON)</span>
               </button>
-              <span
-                className="text-[10px] text-slate-500 font-medium px-1 whitespace-nowrap"
-                title={jsonVersions.lastImport?.fileName || undefined}
-              >
-                {jsonVersions.lastImport?.at
+              {(() => {
+                const latestProjMs = Math.max(
+                  0,
+                  ...projects.map((p) => p.updatedAtMs || 0)
+                );
+                const label = jsonVersions.lastImport?.at
                   ? `Version lue : ${formatJsonVersionDate(jsonVersions.lastImport.at)}`
-                  : 'Aucun import enregistré'}
-              </span>
+                  : latestProjMs > 0
+                  ? `Dernière version : ${formatJsonVersionDate(new Date(latestProjMs).toISOString())}`
+                  : 'Aucun import enregistré';
+                return (
+                  <span
+                    className="text-[10px] text-slate-500 font-medium px-1 whitespace-nowrap"
+                    title={jsonVersions.lastImport?.fileName || undefined}
+                  >
+                    {label}
+                  </span>
+                );
+              })()}
             </div>
             <input
               ref={syncFileRef}
