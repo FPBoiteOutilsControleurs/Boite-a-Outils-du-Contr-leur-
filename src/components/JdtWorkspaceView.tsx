@@ -269,9 +269,17 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
   const handleImportJdtJsonFile = async (file: File, project: Project) => {
     setJdtImportBusy(true);
     setJdtImportFeedback('Lecture du fichier JSON…');
+    let parsed: unknown;
     try {
       const text = (await file.text()).replace(/^\uFEFF/, '');
-      const parsed: unknown = JSON.parse(text);
+      parsed = JSON.parse(text);
+    } catch {
+      setJdtImportFeedback('Impossible de lire le fichier JSON des JDT (format invalide).');
+      setJdtImportBusy(false);
+      return;
+    }
+
+    try {
       const rawList = Array.isArray(parsed)
         ? parsed
         : parsed && typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>).jdtEntries)
@@ -288,6 +296,7 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
 
       let created = 0;
       let updated = 0;
+      const failed: Array<{ date: string; reason: string }> = [];
       for (let i = 0; i < rawList.length; i += 1) {
         const item = rawList[i];
         if (!item || typeof item !== 'object') continue;
@@ -317,6 +326,13 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
         const etatAtmo = Array.isArray(r.etatAtmo)
           ? r.etatAtmo.map((x) => String(x || '').slice(0, 60)).filter(Boolean).slice(0, 12)
           : [];
+        const existing = existingByDate.get(dateStr);
+        const incomingHash = String(r.signedControleurHash || '').trim().slice(0, 128);
+        const incomingSigAt = String(r.signedControleurAt || '').trim().slice(0, 40);
+        const incomingSigName = String(r.signedControleurName || '').trim().slice(0, 120);
+        const incomingSurveillant = String(r.sigSurveillant || '').trim().slice(0, 120);
+        const preserveExistingSig = Boolean(existing?.signedControleurHash && !incomingHash);
+
         const payload: Omit<JdtEntry, 'id'> = {
           projectId: project.id,
           date: dateStr,
@@ -348,30 +364,53 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
           evenements: String(r.evenements || '').slice(0, 2000),
           decisions: String(r.decisions || '').slice(0, 2000),
           visites: String(r.visites || '').slice(0, 1000),
-          status,
+          status: preserveExistingSig ? existing!.status : status,
           sigEntrepreneur: String(r.sigEntrepreneur || '').slice(0, 120),
-          sigSurveillant: String(r.sigSurveillant || '').slice(0, 120),
-          signedControleurAt: String(r.signedControleurAt || '').slice(0, 40),
-          signedControleurName: String(r.signedControleurName || '').slice(0, 120),
-          signedControleurHash: String(r.signedControleurHash || '').slice(0, 128),
+          sigSurveillant: preserveExistingSig
+            ? existing!.sigSurveillant
+            : incomingSurveillant,
+          signedControleurAt: preserveExistingSig
+            ? existing!.signedControleurAt || ''
+            : incomingSigAt,
+          signedControleurName: preserveExistingSig
+            ? existing!.signedControleurName || ''
+            : incomingSigName,
+          signedControleurHash: preserveExistingSig
+            ? existing!.signedControleurHash || ''
+            : incomingHash,
         };
-        const existing = existingByDate.get(dateStr);
-        if (existing) {
-          await onUpdateJdt(existing.id, payload);
-          updated += 1;
-        } else {
-          await onCreateJdt(payload);
-          created += 1;
+        try {
+          if (existing) {
+            await onUpdateJdt(existing.id, payload);
+            updated += 1;
+          } else {
+            await onCreateJdt(payload);
+            created += 1;
+          }
+        } catch (writeErr) {
+          const rawMsg = writeErr instanceof Error ? writeErr.message : String(writeErr);
+          failed.push({ date: dateStr, reason: rawMsg.slice(0, 260) });
         }
       }
-      setJdtImportFeedback(
-        `Import terminé : ${created} ajoutée(s), ${updated} mise(s) à jour.`
-      );
-      window.setTimeout(() => {
-        setJdtImportFeedback((curr) => (curr && curr.startsWith('Import terminé') ? null : curr));
-      }, 6000);
-    } catch {
-      setJdtImportFeedback('Impossible de lire le fichier JSON des JDT.');
+      if (failed.length > 0) {
+        const preview = failed
+          .slice(0, 2)
+          .map((f) => `${f.date} (${f.reason})`)
+          .join(' ; ');
+        setJdtImportFeedback(
+          `Import partiel : ${created} ajoutée(s), ${updated} mise(s) à jour, ${failed.length} erreur(s) — ${preview}`
+        );
+      } else {
+        setJdtImportFeedback(
+          `Import terminé : ${created} ajoutée(s), ${updated} mise(s) à jour.`
+        );
+        window.setTimeout(() => {
+          setJdtImportFeedback((curr) => (curr && curr.startsWith('Import terminé') ? null : curr));
+        }, 6000);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setJdtImportFeedback(`Erreur pendant l'import JDT : ${msg.slice(0, 260)}`);
     } finally {
       setJdtImportBusy(false);
     }

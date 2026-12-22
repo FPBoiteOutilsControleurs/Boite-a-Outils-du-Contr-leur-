@@ -4182,7 +4182,66 @@ export default function App() {
       });
       showNotice('JDT mis à jour.');
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, path);
+      let enrichedError: unknown = error;
+      try {
+        const docRef = doc(db, 'controllers', uid, 'jdtEntries', id);
+        const [docSnap, ctrlSnap, projSnap] = await Promise.all([
+          getDoc(docRef).catch(() => null),
+          getDoc(doc(db, 'controllers', uid)).catch(() => null),
+          targetProjectId === 'general'
+            ? Promise.resolve(null)
+            : getDoc(doc(db, 'controllers', uid, 'projects', targetProjectId)).catch(
+                () => null
+              ),
+        ]);
+        const allowedKeys = new Set([
+          'ownerUid', 'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
+          'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+          'meteo', 'etatAtmo', 'specialType', 'prioritySource', 'ouvriersCount',
+          'ouvriersSummary', 'ouvriersList',
+          'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+          'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
+          'signedControleurAt', 'signedControleurName', 'signedControleurHash',
+          'signedControleurMethod', 'signedControleurEidVerified',
+          'signedControleurCertSubject', 'signedControleurCertIssuer',
+          'signedControleurCertSerial', 'signedControleurCertThumbprint',
+          'signedControleurCertValidTo', 'signedControleurPdfSha256',
+          'signedLecteurAt', 'signedLecteurName', 'signedLecteurHash',
+          'signedLecteurMethod', 'signedLecteurEidVerified',
+          'signedLecteurCertSubject', 'signedLecteurCertIssuer',
+          'signedLecteurCertSerial', 'signedLecteurCertThumbprint',
+          'signedLecteurCertValidTo',
+          'createdAt', 'updatedAt',
+        ]);
+        const requiredKeys = [
+          'ownerUid', 'projectId', 'date', 'periodEnd', 'journalNum',
+          'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+          'meteo', 'specialType', 'prioritySource', 'ouvriersCount', 'ouvriersSummary',
+          'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+          'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
+          'createdAt', 'updatedAt',
+        ];
+        const rawData = docSnap && docSnap.exists() ? (docSnap.data() as Record<string, unknown>) : null;
+        const extraKeys = rawData
+          ? Object.keys(rawData).filter((k) => !allowedKeys.has(k))
+          : [];
+        const missingKeys = rawData
+          ? requiredKeys.filter((k) => !(k in rawData))
+          : [];
+        const hasCreatedAtTs = Boolean(
+          rawData &&
+            rawData.createdAt &&
+            typeof rawData.createdAt === 'object' &&
+            'toMillis' in rawData.createdAt
+        );
+        const ownerMatch = rawData ? rawData.ownerUid === uid : false;
+        const baseMsg = error instanceof Error ? error.message : String(error);
+        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
+        enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
+      } catch {
+        // fallback to original error
+      }
+      handleFirestoreError(enrichedError, OperationType.UPDATE, path);
     }
   };
 
