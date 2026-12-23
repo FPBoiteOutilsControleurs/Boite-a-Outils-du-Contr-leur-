@@ -155,8 +155,18 @@ service cloud.firestore {
       return arr is list
         && arr.size() <= 12
         && (arr.size() == 0 || (
-          arr[0] is string && arr[0].size() <= 60
-          && (arr.size() < 2 || (arr[arr.size() - 1] is string && arr[arr.size() - 1].size() <= 60))
+          (arr.size() < 1 || (arr[0] is string && arr[0].size() <= 60))
+          && (arr.size() < 2 || (arr[1] is string && arr[1].size() <= 60))
+          && (arr.size() < 3 || (arr[2] is string && arr[2].size() <= 60))
+          && (arr.size() < 4 || (arr[3] is string && arr[3].size() <= 60))
+          && (arr.size() < 5 || (arr[4] is string && arr[4].size() <= 60))
+          && (arr.size() < 6 || (arr[5] is string && arr[5].size() <= 60))
+          && (arr.size() < 7 || (arr[6] is string && arr[6].size() <= 60))
+          && (arr.size() < 8 || (arr[7] is string && arr[7].size() <= 60))
+          && (arr.size() < 9 || (arr[8] is string && arr[8].size() <= 60))
+          && (arr.size() < 10 || (arr[9] is string && arr[9].size() <= 60))
+          && (arr.size() < 11 || (arr[10] is string && arr[10].size() <= 60))
+          && (arr.size() < 12 || (arr[11] is string && arr[11].size() <= 60))
         ));
     }
 
@@ -173,8 +183,21 @@ service cloud.firestore {
       return arr is list
         && arr.size() <= 15
         && (arr.size() == 0 || (
-          isValidOuvrierRow(arr[0])
-          && (arr.size() < 2 || isValidOuvrierRow(arr[arr.size() - 1]))
+          (arr.size() < 1 || isValidOuvrierRow(arr[0]))
+          && (arr.size() < 2 || isValidOuvrierRow(arr[1]))
+          && (arr.size() < 3 || isValidOuvrierRow(arr[2]))
+          && (arr.size() < 4 || isValidOuvrierRow(arr[3]))
+          && (arr.size() < 5 || isValidOuvrierRow(arr[4]))
+          && (arr.size() < 6 || isValidOuvrierRow(arr[5]))
+          && (arr.size() < 7 || isValidOuvrierRow(arr[6]))
+          && (arr.size() < 8 || isValidOuvrierRow(arr[7]))
+          && (arr.size() < 9 || isValidOuvrierRow(arr[8]))
+          && (arr.size() < 10 || isValidOuvrierRow(arr[9]))
+          && (arr.size() < 11 || isValidOuvrierRow(arr[10]))
+          && (arr.size() < 12 || isValidOuvrierRow(arr[11]))
+          && (arr.size() < 13 || isValidOuvrierRow(arr[12]))
+          && (arr.size() < 14 || isValidOuvrierRow(arr[13]))
+          && (arr.size() < 15 || isValidOuvrierRow(arr[14]))
         ));
     }
 

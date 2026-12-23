@@ -579,6 +579,57 @@ const VALID_JDT_STATUSES: readonly JdtStatus[] = [
 const normalizeJdtSigMethod = (val: unknown): JdtSignatureMethod | '' =>
   val === 'internal-sha256' || val === 'eid-pdf' ? val : '';
 
+const isFirestorePermissionError = (err: unknown): boolean => {
+  const code =
+    err && typeof err === 'object' && 'code' in err
+      ? String((err as { code?: string }).code)
+      : '';
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    code === 'permission-denied' ||
+    msg.includes('Missing or insufficient permissions')
+  );
+};
+
+const mergeAtmoIntoMeteo = (meteo: string, atmo: string[]): string => {
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  const push = (raw: string) => {
+    const clean = raw.trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    parts.push(clean);
+  };
+  atmo.forEach(push);
+  String(meteo || '')
+    .split(',')
+    .forEach(push);
+  return sliceCodepoints(parts.join(', '), 200);
+};
+
+const serializeOuvriersSummaryFallback = (
+  rows: JdtOuvrierRow[]
+): { ouvriersCount: number; ouvriersSummary: string } => {
+  const cleaned = rows.slice(0, 15).map((r) => ({
+    firme: sliceCodepoints(String(r.firme || '').trim(), 120),
+    metier: sliceCodepoints(String(r.metier || '').trim(), 120),
+    nbre: Math.max(0, Math.min(5000, Math.round(Number(r.nbre) || 0))),
+  }));
+  const ouvriersCount = Math.min(
+    5000,
+    cleaned.reduce((sum, r) => sum + r.nbre, 0)
+  );
+  const ouvriersSummary = sliceCodepoints(
+    cleaned
+      .map((r) => `${r.firme || 'Entreprise'} : ${r.metier || 'Équipe'} (${r.nbre})`)
+      .join('\n'),
+    1000
+  );
+  return { ouvriersCount, ouvriersSummary };
+};
+
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -4008,15 +4059,44 @@ export default function App() {
           : {}),
         updatedAt: serverTimestamp(),
       };
-      if (existingSnap?.exists()) {
-        await updateDoc(docRef, baseFields);
-      } else {
-        await setDoc(docRef, {
-          ownerUid: uid,
-          projectId: targetProjectId,
-          ...baseFields,
-          createdAt: serverTimestamp(),
-        });
+      const writePayload = async (fields: Record<string, unknown>) => {
+        if (existingSnap?.exists()) {
+          await updateDoc(docRef, fields);
+        } else {
+          await setDoc(docRef, {
+            ownerUid: uid,
+            projectId: targetProjectId,
+            ...fields,
+            createdAt: serverTimestamp(),
+          });
+        }
+      };
+
+      try {
+        await writePayload(baseFields);
+      } catch (primaryErr) {
+        if (
+          isFirestorePermissionError(primaryErr) &&
+          (cleanOuvriers.length >= 2 || cleanAtmo.length >= 2)
+        ) {
+          const compatFields: Record<string, unknown> = { ...baseFields };
+          if (cleanOuvriers.length >= 2) {
+            const fb = serializeOuvriersSummaryFallback(cleanOuvriers);
+            compatFields.ouvriersCount = fb.ouvriersCount;
+            compatFields.ouvriersSummary = fb.ouvriersSummary;
+            delete compatFields.ouvriersList;
+          }
+          if (cleanAtmo.length >= 2) {
+            compatFields.meteo = mergeAtmoIntoMeteo(
+              String(baseFields.meteo || ''),
+              cleanAtmo
+            );
+            delete compatFields.etatAtmo;
+          }
+          await writePayload(compatFields);
+        } else {
+          throw primaryErr;
+        }
       }
       showNotice(
         priorityTarget
@@ -4077,8 +4157,22 @@ export default function App() {
         : undefined;
 
     const path = `controllers/${uid}/jdtEntries/${id}`;
+    const cleanPatchAtmo = Array.isArray(patch.etatAtmo)
+      ? patch.etatAtmo
+          .map((x) => sliceCodepoints(x, 60))
+          .filter(Boolean)
+          .slice(0, 12)
+      : [];
+    const cleanPatchOuvriers = Array.isArray(patch.ouvriersList)
+      ? patch.ouvriersList.slice(0, 15).map((r) => ({
+          firme: sliceCodepoints(r.firme, 120),
+          metier: sliceCodepoints(r.metier, 120),
+          nbre: Math.max(0, Math.min(5000, Math.round(Number(r.nbre) || 0))),
+        }))
+      : [];
     try {
-      await updateDoc(doc(db, 'controllers', uid, 'jdtEntries', id), {
+      const updateDocRef = doc(db, 'controllers', uid, 'jdtEntries', id);
+      const updateFields: Record<string, unknown> = {
         ...(patch.projectId !== undefined && !priorityTarget
           ? { projectId: patch.projectId || 'general' }
           : {}),
@@ -4297,7 +4391,33 @@ export default function App() {
           ? { signedLecteurCertValidTo: sliceCodepoints(patch.signedLecteurCertValidTo, 40) }
           : {}),
         updatedAt: serverTimestamp(),
-      });
+      };
+      try {
+        await updateDoc(updateDocRef, updateFields);
+      } catch (primaryErr) {
+        if (
+          isFirestorePermissionError(primaryErr) &&
+          (cleanPatchOuvriers.length >= 2 || cleanPatchAtmo.length >= 2)
+        ) {
+          const compatFields: Record<string, unknown> = { ...updateFields };
+          if (cleanPatchOuvriers.length >= 2) {
+            const fb = serializeOuvriersSummaryFallback(cleanPatchOuvriers);
+            compatFields.ouvriersCount = fb.ouvriersCount;
+            compatFields.ouvriersSummary = fb.ouvriersSummary;
+            delete compatFields.ouvriersList;
+          }
+          if (cleanPatchAtmo.length >= 2) {
+            compatFields.meteo = mergeAtmoIntoMeteo(
+              String(updateFields.meteo ?? existing?.meteo ?? ''),
+              cleanPatchAtmo
+            );
+            delete compatFields.etatAtmo;
+          }
+          await updateDoc(updateDocRef, compatFields);
+        } else {
+          throw primaryErr;
+        }
+      }
       showNotice('JDT mis à jour.');
     } catch (error) {
       let enrichedError: unknown = error;
