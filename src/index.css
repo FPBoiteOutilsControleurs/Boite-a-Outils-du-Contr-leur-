@@ -373,6 +373,19 @@
     page-break-after: auto;
     break-after: auto;
   }
+  body.check-cv-printing-active header,
+  body.check-cv-printing-active nav,
+  body.check-cv-printing-active aside {
+    display: none !important;
+  }
+  body.check-cv-printing-active .check-cv-table {
+    font-size: 9pt;
+    page-break-inside: auto;
+  }
+  body.check-cv-printing-active .check-cv-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
 }
 
 

@@ -3389,6 +3389,38 @@ export default function App() {
     }
   };
 
+  const handleSaveCheckCvState = async (state: PcCarnetState): Promise<void> => {
+    const path = `controllers/${uid}/pcCarnetStates/${state.id}`;
+    try {
+      const ref = doc(db, 'controllers', uid, 'pcCarnetStates', state.id);
+      const payload = toCarnetStatePayload(state);
+      const existsInState = pcCarnetStates.some(
+        (s) => s.id === state.id && s.projectId === state.projectId
+      );
+      if (existsInState) {
+        await updateDoc(ref, payload);
+      } else {
+        await setDoc(ref, {
+          ownerUid: uid,
+          projectId: state.projectId,
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  };
+
+  const handleDeleteCheckCvState = async (stateId: string): Promise<void> => {
+    const path = `controllers/${uid}/pcCarnetStates/${stateId}`;
+    try {
+      await deleteDoc(doc(db, 'controllers', uid, 'pcCarnetStates', stateId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  };
+
   const handleUpsertMeasurement = async (
     meas: Omit<PcMeasurement, 'id'> & { id?: string }
   ) => {
@@ -8983,6 +9015,10 @@ export default function App() {
                     onDeleteConductorGrant={handleDeleteConductorGrant}
                     canGrantRemarks={allowedApps.remarques}
                     canGrantJdt={allowedApps.jtd}
+                    pcTroncons={pcTroncons}
+                    pcCarnetStates={pcCarnetStates}
+                    onSaveCheckCvState={handleSaveCheckCvState}
+                    onDeleteCheckCvState={handleDeleteCheckCvState}
                   />
                 )}
 

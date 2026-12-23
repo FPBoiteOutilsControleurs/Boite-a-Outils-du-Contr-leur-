@@ -276,7 +276,7 @@
       "properties": {
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "stateType": { "type": "string", "enum": ["manual_line", "statut_ligne", "override", "cv_auto", "voirie_config", "demolition_config", "observation_override", "justif_cumul", "ea_detail"] },
+        "stateType": { "type": "string", "enum": ["manual_line", "statut_ligne", "override", "cv_auto", "voirie_config", "demolition_config", "observation_override", "justif_cumul", "ea_detail", "check_cv"] },
         "key": { "type": "string", "minLength": 1, "maxLength": 140 },
         "posteId": { "type": "string", "maxLength": 80 },
         "libelle": { "type": "string", "maxLength": 300 },

@@ -236,7 +236,8 @@ export type PcCarnetStateType =
   | 'demolition_config'
   | 'observation_override'
   | 'justif_cumul'
-  | 'ea_detail';
+  | 'ea_detail'
+  | 'check_cv';
 
 export interface PcCarnetState {
   id: string;

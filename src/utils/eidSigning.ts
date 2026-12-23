@@ -1,7 +1,6 @@
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { JdtEntry, PcDossierMeta, Project } from '../types';
 import { formatDateFrShort, parseOuvriersFromEntry } from './jdtHelpers';
 
@@ -161,6 +160,69 @@ async function loadJdtPdfFonts(doc: jsPDF): Promise<{ sans: string; mono: string
   return { sans, mono };
 }
 
+const INASEP_LOGO_ASPECT_RATIO = 323 / 105; // Ratio naturel de public/assets/inasep-jdt-logo.jpg
+
+const cleanJdtLines = (raw: string | undefined): string[] =>
+  (raw || '')
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+const splitQtyTextForPdf = (line: string): { qty: string; text: string } => {
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*[x×]?\s+(.+)$/i.exec(line);
+  return m ? { qty: m[1], text: m[2].trim() } : { qty: '', text: line };
+};
+
+const formatHeureJdt = (hhmm: string | undefined): string => {
+  if (!hhmm) return '';
+  return hhmm.replace(':', 'h');
+};
+
+interface PdfGroupedWorkerRow {
+  firme: string;
+  metier: string;
+  nbre: number | string;
+  firmeRowSpan: number;
+}
+
+function groupWorkersForPdf(entry: JdtEntry): { rows: PdfGroupedWorkerRow[]; total: number } {
+  const raw = parseOuvriersFromEntry(entry).filter(
+    (r) => r.firme.trim() || r.metier.trim() || (r.nbre && r.nbre > 0)
+  );
+  const rows: PdfGroupedWorkerRow[] = raw.map((r) => ({
+    firme: r.firme.trim(),
+    metier: r.metier.trim(),
+    nbre: r.nbre || '',
+    firmeRowSpan: 1,
+  }));
+
+  let i = 0;
+  while (i < rows.length) {
+    const firm = rows[i].firme;
+    if (!firm) {
+      i += 1;
+      continue;
+    }
+    let span = 1;
+    while (
+      i + span < rows.length &&
+      rows[i + span].firme.toLowerCase() === firm.toLowerCase()
+    ) {
+      rows[i + span].firmeRowSpan = 0;
+      span += 1;
+    }
+    rows[i].firmeRowSpan = span;
+    i += span;
+  }
+
+  const total =
+    raw.length > 0
+      ? raw.reduce((s, r) => s + (Number(r.nbre) || 0), 0)
+      : entry.ouvriersCount || 0;
+
+  return { rows, total };
+}
+
 function renderSingleJdtOnDoc(params: {
   doc: jsPDF;
   fonts: { sans: string; mono: string };
@@ -173,230 +235,1334 @@ function renderSingleJdtOnDoc(params: {
 }): void {
   const { doc, fonts, logoDataUrl, entry, project, meta, controllerName, canonicalShortHex } =
     params;
-  const pw = doc.internal.pageSize.getWidth();
-  const marginX = 10;
 
-  // Bandeau supérieur bleu officiel INASEP
-  doc.setFillColor(10, 91, 156);
-  doc.rect(marginX, 10, pw - marginX * 2, 13, 'F');
+  // Dimensions A4 portrait identiques à .a4-sheet (padding: 7mm 8mm)
+  const pw = doc.internal.pageSize.getWidth(); // 210
+  const ph = doc.internal.pageSize.getHeight(); // 297
+  const marginX = 8;
+  const marginTop = 7;
+  const tableW = pw - marginX * 2; // 194 mm
+  const maxBottomY = ph - 13.5; // 283.5 mm (au-dessus de la ligne de pied eID à ph-11)
+  const maxTableH = maxBottomY - marginTop; // 276.5 mm
 
-  if (logoDataUrl) {
-    try {
-      doc.setFillColor(255, 255, 255);
-      doc.rect(marginX + 1.5, 11.2, 22, 10.6, 'F');
-      doc.addImage(logoDataUrl, 'JPEG', marginX + 2, 11.6, 21, 9.8);
-    } catch {
-      // ignore image placement error
-    }
+  // Épaisseurs de traits fidèles au CSS (.a4-master-table: 1.5px, td: 1px)
+  const LW_THICK = 0.4;
+  const LW_THIN = 0.18;
+
+  // Grille maîtresse 9 colonnes identique à JdtA4Sheet.tsx
+  const colPct = [9, 3.5, 9.5, 5.5, 11, 5.5, 19, 7.5, 29.5];
+  const colW = colPct.map((p) => (p / 100) * tableW);
+  const colX: number[] = [marginX];
+  for (let i = 0; i < colW.length; i++) {
+    colX.push(colX[i] + colW[i]);
+  }
+  const spanW = (startCol: number, endCol: number): number => colX[endCol] - colX[startCol];
+
+  // Sous-colonnes de l'en-tête droit (col 4..9 = 72.5%)
+  const rightHeaderW = spanW(4, 9);
+  const rColPct = [15.2, 27.6, 21.5, 9.5, 9.2, 17];
+  const rColW = rColPct.map((p) => (p / 100) * rightHeaderW);
+  const rColX: number[] = [colX[4]];
+  for (let i = 0; i < rColW.length; i++) {
+    rColX.push(rColX[i] + rColW[i]);
   }
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFont(fonts.sans, 'bold');
-  doc.setFontSize(11);
-  doc.text('I.N.A.S.E.P. — JOURNAL DES TRAVAUX', logoDataUrl ? marginX + 26 : marginX + 3.5, 18);
+  // Outils typographiques compacts et fiables
+  const setText = (
+    font: string,
+    style: 'normal' | 'bold' | 'italic' | 'bolditalic',
+    sizePt: number,
+    rgb: [number, number, number] = [0, 0, 0]
+  ) => {
+    doc.setFont(font, style);
+    doc.setFontSize(sizePt);
+    doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+  };
 
-  const dateDisplay =
-    entry.periodStart && entry.periodEnd && entry.periodEnd > entry.periodStart
-      ? `${formatDateFrShort(entry.periodStart)} → ${formatDateFrShort(entry.periodEnd)}`
-      : formatDateFrShort(entry.date);
+  const drawHLine = (x1: number, x2: number, y: number, lw = LW_THIN) => {
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(lw);
+    doc.line(x1, y, x2, y);
+  };
 
-  doc.setFont(fonts.mono, 'bold');
-  doc.setFontSize(9.5);
-  doc.text(`JOURNAL N° ${entry.journalNum}  ·  ${dateDisplay}`, pw - marginX - 3, 18, {
-    align: 'right',
-  });
+  const drawVLine = (x: number, y1: number, y2: number, lw = LW_THIN) => {
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(lw);
+    doc.line(x, y1, x, y2);
+  };
 
-  const ent = meta?.entrepriseNom || '—';
-  const addrEnt = (meta?.entrepriseAdresse || '').replace(/\n/g, ', ');
-  const addrCh = (meta?.adresseChantier || project.commune || '—').replace(/\n/g, ', ');
-  const prep =
+  const wrapLines = (
+    text: string,
+    maxW: number,
+    font: string,
+    style: 'normal' | 'bold' | 'italic' | 'bolditalic',
+    sizePt: number
+  ): string[] => {
+    const clean = (text || '').trim();
+    if (!clean) return [];
+    setText(font, style, sizePt);
+    const out: string[] = [];
+    for (const para of clean.split(/\r?\n/)) {
+      const p = para.trim();
+      if (!p) {
+        out.push('');
+        continue;
+      }
+      const split = doc.splitTextToSize(p, Math.max(2, maxW)) as string[];
+      if (split.length === 0) out.push('');
+      else out.push(...split);
+    }
+    return out;
+  };
+
+  const drawFittedSingleLine = (
+    text: string,
+    x: number,
+    yCenter: number,
+    maxW: number,
+    font: string,
+    style: 'normal' | 'bold' | 'italic' | 'bolditalic',
+    baseSizePt: number,
+    minSizePt: number,
+    align: 'left' | 'center' | 'right' = 'left',
+    rgb: [number, number, number] = [0, 0, 0]
+  ) => {
+    if (!text) return;
+    let sz = baseSizePt;
+    setText(font, style, sz, rgb);
+    while (sz > minSizePt && doc.getTextWidth(text) > maxW) {
+      sz -= 0.2;
+      doc.setFontSize(sz);
+    }
+    const baselineY = yCenter + sz * 0.125;
+    doc.text(text, x, baselineY, { align });
+  };
+
+  const drawLinesBlock = (
+    lines: string[],
+    x: number,
+    yTop: number,
+    boxH: number,
+    font: string,
+    style: 'normal' | 'bold' | 'italic' | 'bolditalic',
+    sizePt: number,
+    lineStepMm: number,
+    align: 'left' | 'center' | 'right' = 'left',
+    vAlign: 'top' | 'middle' = 'middle',
+    rgb: [number, number, number] = [0, 0, 0]
+  ) => {
+    if (lines.length === 0) return;
+    setText(font, style, sizePt, rgb);
+    const capH = sizePt * 0.255;
+    const blockH = (lines.length - 1) * lineStepMm + capH;
+    const firstBaseline =
+      vAlign === 'top'
+        ? yTop + capH
+        : yTop + (boxH - blockH) / 2 + capH;
+    lines.forEach((ln, idx) => {
+      if (ln) doc.text(ln, x, firstBaseline + idx * lineStepMm, { align });
+    });
+  };
+
+  // Données normalisées (identiques à JdtA4Sheet.tsx)
+  const { rows: workerRows, total: workerTotal } = groupWorkersForPdf(entry);
+  const travauxLines = cleanJdtLines(entry.travaux);
+  const materielRows = cleanJdtLines(entry.materiel).map(splitQtyTextForPdf);
+  const materiauxLines = cleanJdtLines(entry.materiaux);
+  const essaisLines = cleanJdtLines(entry.essais);
+  const evenementsLines = cleanJdtLines(entry.evenements);
+  const decisionsLines = cleanJdtLines(entry.decisions);
+  const visitesLines = cleanJdtLines(entry.visites);
+
+  const atmoTags = (entry.etatAtmo || []).map((x) => x.trim()).filter(Boolean);
+  const meteoExtra = (entry.meteo || '').trim();
+  const atmoCombined = Array.from(
+    new Set([
+      ...atmoTags,
+      ...(meteoExtra
+        ? meteoExtra
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : []),
+    ])
+  ).join(', ');
+
+  const hDeb = formatHeureJdt(entry.horaireDebut || meta?.horaireDebut || '07:30');
+  const hFin = formatHeureJdt(entry.horaireFin || meta?.horaireFin || '16:00');
+  const preposeName =
     entry.signedControleurName ||
     entry.prepose ||
     meta?.preposeSurveillance ||
     meta?.controleur ||
     controllerName ||
-    '—';
-  const atmoStr =
-    Array.from(
-      new Set([
-        ...(entry.etatAtmo || []).map((x) => x.trim()).filter(Boolean),
-        ...((entry.meteo || '')
-          .split(',')
-          .map((x) => x.trim())
-          .filter(Boolean)),
-      ])
-    ).join(', ') || '—';
+    '';
+  const arrowSep = fonts.sans === 'helvetica' ? ' - ' : ' → ';
+  const dateDisplay =
+    entry.periodStart && entry.periodEnd && entry.periodEnd > entry.periodStart
+      ? `${formatDateFrShort(entry.periodStart)}${arrowSep}${formatDateFrShort(entry.periodEnd)}`
+      : formatDateFrShort(entry.date);
 
-  autoTable(doc, {
-    startY: 25,
-    theme: 'grid',
-    styles: {
-      font: fonts.sans,
-      fontSize: 7.8,
-      cellPadding: 1.7,
-      lineColor: [148, 163, 184],
-      textColor: [15, 23, 42],
-    },
-    margin: { left: marginX, right: marginX },
-    body: [
-      [
-        { content: `N° chantier : ${project.code || '—'}`, styles: { fontStyle: 'bold' } },
-        { content: `Chantier : ${meta?.pseudo ? `${meta.pseudo} — ` : ''}${project.name || '—'}` },
-      ],
-      [
-        { content: `Entrepreneur : ${ent}${addrEnt ? ` (${addrEnt})` : ''}` },
-        { content: `Références : ${meta?.references || '—'}` },
-      ],
-      [
-        {
-          content: `Date : ${dateDisplay}  |  Horaire : ${entry.horaireDebut || meta?.horaireDebut || '07:30'} → ${entry.horaireFin || meta?.horaireFin || '16:00'}`,
-        },
-        { content: `Préposé surveillance : ${prep}` },
-      ],
-      [
-        {
-          content: `T° 8h00 : ${entry.tempMatin || '—'} °C  |  T° 16h15 : ${entry.tempApresMidi || '—'} °C`,
-        },
-        { content: `Adresse chantier : ${addrCh}` },
-      ],
-      [
-        {
-          colSpan: 2,
-          content: `État atmosphérique : ${atmoStr}`,
-        },
-      ],
-    ],
-  });
+  const padX = 1.3;
+  const lineStepBody = 2.85;
+  const fontBody = 7.0;
+  const fontFirm = 6.5;
 
-  const ouvRows = parseOuvriersFromEntry(entry).filter(
-    (r) => r.firme.trim() || r.metier.trim() || (r.nbre && r.nbre > 0)
+  // -------------------------------------------------------------------------
+  // 1) Calcul de l'en-tête officiel (gauche + droite)
+  // -------------------------------------------------------------------------
+  const leftW = spanW(0, 4);
+  const logoBoxH = 19.6;
+  const projectLines = wrapLines(
+    (project.name || '—').toUpperCase(),
+    leftW - 3.2,
+    fonts.sans,
+    'bold',
+    8.0
   );
-  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 2.5;
+  const projectBoxH = Math.max(7.8, projectLines.length * 3.15 + 2.4);
 
-  autoTable(doc, {
-    startY: y,
-    theme: 'grid',
-    styles: { font: fonts.sans, fontSize: 7.8, cellPadding: 1.5, lineColor: [148, 163, 184] },
-    headStyles: { fillColor: [30, 58, 95], textColor: [255, 255, 255], fontStyle: 'bold' },
-    margin: { left: marginX, right: marginX },
-    head: [['A. Firme / Entreprise', 'Métier / Qualification', 'Nbre']],
-    columnStyles: { 2: { cellWidth: 18, halign: 'center', font: fonts.mono } },
-    body:
-      ouvRows.length > 0
-        ? [
-            ...ouvRows.map((r) => [r.firme || '—', r.metier || '—', String(r.nbre || 0)]),
-            [
-              {
-                content: 'TOTAL EFFECTIF',
-                colSpan: 2,
-                styles: { fontStyle: 'bold', fillColor: [241, 245, 249], halign: 'right' },
-              },
-              {
-                content: String(
-                  entry.ouvriersCount || ouvRows.reduce((s, r) => s + (Number(r.nbre) || 0), 0)
-                ),
-                styles: { fontStyle: 'bold', fillColor: [241, 245, 249], halign: 'center' },
-              },
-            ],
-          ]
-        : [['Aucun ouvrier renseigné', '—', '0']],
-  });
+  const companyNameLines = meta?.entrepriseNom
+    ? wrapLines(meta.entrepriseNom, leftW - 3.0, fonts.sans, 'normal', 7.3)
+    : [];
+  const companyAddrLines = meta?.entrepriseAdresse
+    ? wrapLines(meta.entrepriseAdresse, leftW - 3.0, fonts.sans, 'normal', 7.1)
+    : [];
+  const companyNaturalH =
+    (companyNameLines.length > 0 ? companyNameLines.length * 2.85 + 1.8 : 0) +
+    companyAddrLines.length * 2.85 +
+    2.6;
+  const companyBoxHBase = Math.max(12.2, companyNaturalH);
+  const leftTotalH = logoBoxH + projectBoxH + companyBoxHBase;
 
-  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 2.5;
+  const refLines = wrapLines(meta?.references || '', rColW[1] - 2.6, fonts.sans, 'normal', 7.4);
+  const addrText = (meta?.adresseChantier || project.commune || '').replace(/\n/g, ', ');
+  const addrLines = wrapLines(addrText, spanW(4, 9) - rColW[0] - 2.8, fonts.sans, 'normal', 7.5);
+  const dateWrapLines = wrapLines(dateDisplay, rColW[5] - 2.0, fonts.sans, 'normal', 7.0);
 
-  const sections: Array<[string, string]> = [
-    ['B. TRAVAUX EXÉCUTÉS', entry.travaux || '—'],
-    ['C. MATÉRIEL EN SERVICE', entry.materiel || '—'],
-    ['E. MATÉRIAUX ENTRÉS CE JOUR', entry.materiaux || '—'],
-    ['F. ESSAIS SUR CHANTIER', entry.essais || '—'],
-    ['H. ÉVÉNEMENTS IMPRÉVUS', entry.evenements || '—'],
-    ['J. DÉCISIONS PRISES', entry.decisions || '—'],
-    ['K. VISITES DIVERS', entry.visites || '—'],
-  ];
+  const rRow1H = Math.max(5.0, dateWrapLines.length > 1 ? dateWrapLines.length * 2.8 + 1.6 : 5.0);
+  const rRow2H = 5.0;
+  const rRow3H = Math.max(5.0, refLines.length * 2.85 + 1.6);
+  const rRow4H = Math.max(5.0, addrLines.length * 2.85 + 1.6);
 
-  autoTable(doc, {
-    startY: y,
-    theme: 'grid',
-    styles: {
-      font: fonts.sans,
-      fontSize: 7.8,
-      cellPadding: 1.8,
-      lineColor: [148, 163, 184],
-      textColor: [15, 23, 42],
-    },
-    columnStyles: {
-      0: { cellWidth: 50, fontStyle: 'bold', fillColor: [248, 250, 252] },
-    },
-    margin: { left: marginX, right: marginX },
-    body: sections.map(([lbl, val]) => [lbl, val]),
-  });
+  const atmoFullText = atmoCombined
+    ? `Etat atmosphérique : ${atmoCombined}`
+    : 'Etat atmosphérique :';
+  const atmoLines = wrapLines(atmoFullText, rightHeaderW - 4.2, fonts.sans, 'normal', 7.3);
+  const rRow5HBase = Math.max(19.5, atmoLines.length * 3.15 + 3.2);
+  const rightTotalH = rRow1H + rRow2H + rRow3H + rRow4H + rRow5HBase;
 
-  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 3;
-  if (y > 246) {
-    doc.addPage();
-    y = 18;
+  const headerH = Math.max(leftTotalH, rightTotalH);
+  const companyBoxH = headerH - logoBoxH - projectBoxH;
+  const rRow5H = headerH - (rRow1H + rRow2H + rRow3H + rRow4H);
+
+  // -------------------------------------------------------------------------
+  // 2) Pré-calcul des lignes des sections A/B, C/E, F, H, J/K
+  // -------------------------------------------------------------------------
+  const minAb = Math.max(18, workerRows.length + 1, travauxLines.length - 1);
+  const minCe = Math.max(8, materielRows.length, materiauxLines.length);
+  const minF = Math.max(5, essaisLines.length);
+  const minH = Math.max(5, evenementsLines.length);
+  const minJk = Math.max(4, decisionsLines.length, visitesLines.length);
+
+  // Construction des données par ligne et mesure de hauteur naturelle
+  const abBodyMinData = Math.max(workerRows.length, Math.max(0, travauxLines.length - 2));
+  const abDataNeeded = Math.max(1, abBodyMinData + 1); // inclut au moins 1 ligne après workerRows si travaux longs
+
+  interface AbRowData {
+    kind: 'subhead' | 'body' | 'total';
+    worker?: PdfGroupedWorkerRow;
+    travaux: string[];
+    metier: string[];
+    extraH: number;
   }
 
-  const controleurSigSummary = entry.signedControleurEidVerified
-    ? [
-        `Certifié eID (PAdES) : ${entry.signedControleurCertSubject || entry.signedControleurName || prep}`,
-        entry.signedControleurCertIssuer ? `Émetteur : ${entry.signedControleurCertIssuer}` : '',
-        entry.signedControleurCertSerial ? `N° cert. : ${entry.signedControleurCertSerial}` : '',
-        entry.signedControleurAt
-          ? `Le ${new Date(entry.signedControleurAt).toLocaleString('fr-BE')}`
-          : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : entry.signedControleurHash
-    ? [
-        `Cachet interne SHA-256 : ${entry.signedControleurName || prep}`,
-        `Empreinte : ${entry.signedControleurHash}`,
-        entry.signedControleurAt
-          ? `Le ${new Date(entry.signedControleurAt).toLocaleString('fr-BE')}`
-          : '',
-        '(Pour valeur probante eID : signer ce PDF via eID sur esign.belgium.be ou Adobe Reader)',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : `${prep}\n\n[ Zone réservée à la signature électronique belge eID ]\nRéf. B.O.C : ${entry.id} · SHA256:${canonicalShortHex.slice(0, 16)}`;
+  const buildSectionHeights = (
+    abCount: number,
+    ceCount: number,
+    fCount: number,
+    hCount: number,
+    jkCount: number,
+    baseRowH: number
+  ) => {
+    const abRows: AbRowData[] = [];
+    const subTrav = wrapLines(travauxLines[0] || '', spanW(4, 9) - padX * 2, fonts.sans, 'normal', fontBody);
+    abRows.push({
+      kind: 'subhead',
+      travaux: subTrav,
+      metier: [],
+      extraH: Math.max(baseRowH, subTrav.length * lineStepBody + 1.4),
+    });
 
-  const entrepreneurSigSummary = entry.signedLecteurEidVerified
-    ? [
-        `Contre-signature eID : ${entry.signedLecteurCertSubject || entry.signedLecteurName || entry.sigEntrepreneur}`,
-        entry.signedLecteurCertIssuer ? `Émetteur : ${entry.signedLecteurCertIssuer}` : '',
-        entry.signedLecteurAt
-          ? `Le ${new Date(entry.signedLecteurAt).toLocaleString('fr-BE')}`
-          : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : entry.signedLecteurName || entry.sigEntrepreneur
-    ? [
-        entry.signedLecteurName || entry.sigEntrepreneur,
-        entry.signedLecteurAt
-          ? `Le ${new Date(entry.signedLecteurAt).toLocaleString('fr-BE')}`
-          : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : '[ Zone réservée à la signature électronique eID de l’entrepreneur / délégué ]';
+    for (let idx = 0; idx < abCount - 1; idx++) {
+      const w = workerRows[idx];
+      const tLines = wrapLines(travauxLines[idx + 1] || '', spanW(4, 9) - padX * 2, fonts.sans, 'normal', fontBody);
+      const mLines = w
+        ? wrapLines(w.metier, spanW(1, 3) - padX * 2, fonts.sans, 'normal', fontBody)
+        : [];
+      const rowH = Math.max(
+        baseRowH,
+        tLines.length * lineStepBody + 1.3,
+        mLines.length * lineStepBody + 1.3
+      );
+      abRows.push({ kind: 'body', worker: w, travaux: tLines, metier: mLines, extraH: rowH });
+    }
 
-  autoTable(doc, {
-    startY: y,
-    theme: 'grid',
-    styles: {
-      font: fonts.sans,
-      fontSize: 7.5,
-      cellPadding: 2.5,
-      lineColor: [148, 163, 184],
-      minCellHeight: 22,
-    },
-    headStyles: { fillColor: [30, 58, 95], textColor: [255, 255, 255], fontStyle: 'bold' },
-    margin: { left: marginX, right: marginX, bottom: 16 },
-    head: [['Le préposé à la surveillance (INASEP)', "L'entrepreneur ou son délégué"]],
-    body: [[controleurSigSummary, entrepreneurSigSummary]],
+    // Garantit que la hauteur cumulée de chaque groupe "firmeRowSpan" suffit au texte "firme"
+    for (let idx = 0; idx < abCount - 1; idx++) {
+      const row = abRows[idx + 1];
+      const w = row.worker;
+      if (w && w.firmeRowSpan > 0 && w.firme) {
+        const fLines = wrapLines(w.firme, colW[0] - 1.6, fonts.sans, 'normal', fontFirm);
+        const fNeeded = fLines.length * 2.6 + 1.4;
+        const spanEnd = Math.min(abCount - 1, idx + w.firmeRowSpan);
+        let spanSum = 0;
+        for (let k = idx; k < spanEnd; k++) spanSum += abRows[k + 1].extraH;
+        if (fNeeded > spanSum) {
+          abRows[spanEnd].extraH += fNeeded - spanSum;
+        }
+      }
+    }
+
+    const totTrav = wrapLines(
+      travauxLines[abCount] || '',
+      spanW(4, 9) - padX * 2,
+      fonts.sans,
+      'normal',
+      fontBody
+    );
+    abRows.push({
+      kind: 'total',
+      travaux: totTrav,
+      metier: [],
+      extraH: Math.max(baseRowH, totTrav.length * lineStepBody + 1.4),
+    });
+
+    const ceRows = Array.from({ length: ceCount }, (_, idx) => {
+      const m = materielRows[idx];
+      const mTxt = wrapLines(m?.text || '', spanW(2, 7) - padX * 2, fonts.sans, 'normal', fontBody);
+      const eTxt = wrapLines(materiauxLines[idx] || '', spanW(7, 9) - padX * 2, fonts.sans, 'normal', fontBody);
+      const h = Math.max(baseRowH, mTxt.length * lineStepBody + 1.3, eTxt.length * lineStepBody + 1.3);
+      return { qty: m?.qty || '', mTxt, eTxt, h };
+    });
+
+    const fRows = Array.from({ length: fCount }, (_, idx) => {
+      const txt = wrapLines(essaisLines[idx] || '', spanW(0, 7) - padX * 2, fonts.sans, 'normal', fontBody);
+      return { txt, h: Math.max(baseRowH, txt.length * lineStepBody + 1.3) };
+    });
+
+    const hRows = Array.from({ length: hCount }, (_, idx) => {
+      const txt = wrapLines(evenementsLines[idx] || '', spanW(0, 7) - padX * 2, fonts.sans, 'normal', fontBody);
+      return { txt, h: Math.max(baseRowH, txt.length * lineStepBody + 1.3) };
+    });
+
+    const jkRows = Array.from({ length: jkCount }, (_, idx) => {
+      const dTxt = wrapLines(decisionsLines[idx] || '', spanW(0, 5) - padX * 2, fonts.sans, 'normal', fontBody);
+      const vTxt = wrapLines(visitesLines[idx] || '', spanW(5, 9) - padX * 2, fonts.sans, 'normal', fontBody);
+      const h = Math.max(baseRowH, dTxt.length * lineStepBody + 1.3, vTxt.length * lineStepBody + 1.3);
+      return { dTxt, vTxt, h };
+    });
+
+    const abH = abRows.reduce((s, r) => s + r.extraH, 0);
+    const ceH = ceRows.reduce((s, r) => s + r.h, 0);
+    const fH = fRows.reduce((s, r) => s + r.h, 0);
+    const hH = hRows.reduce((s, r) => s + r.h, 0);
+    const jkH = jkRows.reduce((s, r) => s + r.h, 0);
+
+    return { abRows, ceRows, fRows, hRows, jkRows, bodyTotalH: abH + ceH + fH + hH + jkH };
+  };
+
+  let abRowsCount = minAb;
+  let ceRowsCount = minCe;
+  let fRowsCount = minF;
+  let hRowsCount = minH;
+  let jkRowsCount = minJk;
+  let baseRowH = 4.25;
+  let barH = 4.65;
+  const signHeadH = 5.2;
+  const signBodyH = 24.5;
+
+  let plan = buildSectionHeights(abRowsCount, ceRowsCount, fRowsCount, hRowsCount, jkRowsCount, baseRowH);
+  let totalH = headerH + barH * 5 + plan.bodyTotalH + signHeadH + signBodyH;
+
+  // Si les textes longs font dépasser 1 page A4, on resserre d'abord les hauteurs
+  if (totalH > maxTableH) {
+    baseRowH = 3.8;
+    barH = 4.4;
+    plan = buildSectionHeights(abRowsCount, ceRowsCount, fRowsCount, hRowsCount, jkRowsCount, baseRowH);
+    totalH = headerH + barH * 5 + plan.bodyTotalH + signHeadH + signBodyH;
+  }
+
+  // Puis on réduit les lignes vides excédentaires (sans jamais supprimer une donnée)
+  const minFloorAb = Math.max(abDataNeeded, 6);
+  const minFloorCe = Math.max(materielRows.length, materiauxLines.length, 3);
+  const minFloorF = Math.max(essaisLines.length, 2);
+  const minFloorH = Math.max(evenementsLines.length, 2);
+  const minFloorJk = Math.max(decisionsLines.length, visitesLines.length, 2);
+
+  while (
+    totalH > maxTableH &&
+    (abRowsCount > minFloorAb ||
+      ceRowsCount > minFloorCe ||
+      fRowsCount > minFloorF ||
+      hRowsCount > minFloorH ||
+      jkRowsCount > minFloorJk)
+  ) {
+    if (abRowsCount > minFloorAb) abRowsCount -= 1;
+    else if (ceRowsCount > minFloorCe) ceRowsCount -= 1;
+    else if (fRowsCount > minFloorF) fRowsCount -= 1;
+    else if (hRowsCount > minFloorH) hRowsCount -= 1;
+    else if (jkRowsCount > minFloorJk) jkRowsCount -= 1;
+
+    plan = buildSectionHeights(abRowsCount, ceRowsCount, fRowsCount, hRowsCount, jkRowsCount, baseRowH);
+    totalH = headerH + barH * 5 + plan.bodyTotalH + signHeadH + signBodyH;
+  }
+
+  // -------------------------------------------------------------------------
+  // 3) Helpers de pagination et bordure extérieure
+  // -------------------------------------------------------------------------
+  let y = marginTop;
+  let pageFrameTop = marginTop;
+
+  const closeCurrentPageFrame = (bottomY: number) => {
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(LW_THICK);
+    doc.rect(marginX, pageFrameTop, tableW, bottomY - pageFrameTop, 'S');
+  };
+
+  const ensurePageSpace = (neededH: number, onNewPage?: () => void) => {
+    if (y + neededH > maxBottomY && y > marginTop + 5) {
+      closeCurrentPageFrame(y);
+      doc.addPage();
+      y = marginTop;
+      pageFrameTop = marginTop;
+      drawHLine(marginX, marginX + tableW, y, LW_THICK);
+      if (onNewPage) onNewPage();
+    }
+  };
+
+  // Fond blanc propre
+  doc.setFillColor(255, 255, 255);
+  doc.rect(marginX, marginTop, tableW, Math.min(headerH, maxTableH), 'F');
+
+  // -------------------------------------------------------------------------
+  // 4) Rendu de l'en-tête officiel INASEP
+  // -------------------------------------------------------------------------
+  // Colonne gauche : logo, titre projet, entreprise
+  const leftY1 = y + logoBoxH;
+  const leftY2 = leftY1 + projectBoxH;
+  const headerBottomY = y + headerH;
+
+  if (logoDataUrl) {
+    try {
+      const maxLogoW = leftW - 6.0; // ~47.3 mm
+      const maxLogoH = logoBoxH - 3.6; // ~16.0 mm
+      let imgW = maxLogoW;
+      let imgH = imgW / INASEP_LOGO_ASPECT_RATIO;
+      if (imgH > maxLogoH) {
+        imgH = maxLogoH;
+        imgW = imgH * INASEP_LOGO_ASPECT_RATIO;
+      }
+      const imgX = colX[0] + (leftW - imgW) / 2;
+      const imgY = y + (logoBoxH - imgH) / 2;
+      doc.addImage(logoDataUrl, 'JPEG', imgX, imgY, imgW, imgH);
+    } catch {
+      drawFittedSingleLine(
+        'INASEP',
+        colX[0] + leftW / 2,
+        y + logoBoxH / 2,
+        leftW - 4,
+        fonts.sans,
+        'bold',
+        12,
+        8,
+        'center',
+        [10, 91, 156]
+      );
+    }
+  } else {
+    drawFittedSingleLine(
+      'INASEP',
+      colX[0] + leftW / 2,
+      y + logoBoxH / 2,
+      leftW - 4,
+      fonts.sans,
+      'bold',
+      12,
+      8,
+      'center',
+      [10, 91, 156]
+    );
+  }
+
+  drawHLine(colX[0], colX[4], leftY1, LW_THIN);
+  drawLinesBlock(
+    projectLines,
+    colX[0] + leftW / 2,
+    leftY1,
+    projectBoxH,
+    fonts.sans,
+    'bold',
+    8.0,
+    3.15,
+    'center',
+    'middle'
+  );
+
+  drawHLine(colX[0], colX[4], leftY2, LW_THIN);
+  const companyBlockTotalH =
+    (companyNameLines.length > 0 ? companyNameLines.length * 2.85 + 1.8 : 0) +
+    companyAddrLines.length * 2.85;
+  let compCursorY = leftY2 + Math.max(1.2, (companyBoxH - companyBlockTotalH) / 2);
+  if (companyNameLines.length > 0) {
+    drawLinesBlock(
+      companyNameLines,
+      colX[0] + leftW / 2,
+      compCursorY,
+      companyNameLines.length * 2.85,
+      fonts.sans,
+      'normal',
+      7.3,
+      2.85,
+      'center',
+      'top'
+    );
+    compCursorY += companyNameLines.length * 2.85 + 1.8;
+  }
+  if (companyAddrLines.length > 0) {
+    drawLinesBlock(
+      companyAddrLines,
+      colX[0] + leftW / 2,
+      compCursorY,
+      companyAddrLines.length * 2.85,
+      fonts.sans,
+      'normal',
+      7.1,
+      2.85,
+      'center',
+      'top'
+    );
+  }
+
+  // Séparateur vertical épais entre en-tête gauche et droit
+  drawVLine(colX[4], y, headerBottomY, LW_THICK);
+
+  // Colonne droite : 5 lignes imbriquées
+  const rY1 = y + rRow1H;
+  const rY2 = rY1 + rRow2H;
+  const rY3 = rY2 + rRow3H;
+  const rY4 = rY3 + rRow4H;
+
+  // Lignes horizontales droites
+  drawHLine(colX[4], colX[9], rY1, LW_THIN);
+  drawHLine(colX[4], colX[9], rY2, LW_THIN);
+  drawHLine(colX[4], colX[9], rY3, LW_THIN);
+  drawHLine(colX[4], colX[9], rY4, LW_THIN);
+
+  // Lignes verticales droites : lignes 1-3 ont 6 colonnes, ligne 4 a 2 colonnes
+  for (let c = 1; c < 6; c++) {
+    drawVLine(rColX[c], y, rY3, LW_THIN);
+  }
+  drawVLine(rColX[1], rY3, rY4, LW_THIN);
+
+  // Ligne 1 : N° de chantier | code | Journal n° : | num | Date: | dateDisplay
+  drawFittedSingleLine(
+    'N° de chantier',
+    rColX[1] - 1.2,
+    y + rRow1H / 2,
+    rColW[0] - 2.0,
+    fonts.sans,
+    'normal',
+    6.7,
+    5.0,
+    'right'
+  );
+  drawFittedSingleLine(
+    project.code || '',
+    rColX[1] + 1.4,
+    y + rRow1H / 2,
+    rColW[1] - 2.6,
+    fonts.sans,
+    'normal',
+    8.0,
+    5.5,
+    'left'
+  );
+  drawFittedSingleLine(
+    'Journal n° :',
+    rColX[3] - 1.2,
+    y + rRow1H / 2,
+    rColW[2] - 2.0,
+    fonts.sans,
+    'normal',
+    6.7,
+    5.0,
+    'right'
+  );
+  drawFittedSingleLine(
+    entry.journalNum !== undefined && entry.journalNum !== null ? String(entry.journalNum) : '',
+    rColX[3] + 1.4,
+    y + rRow1H / 2,
+    rColW[3] - 2.4,
+    fonts.sans,
+    'normal',
+    8.0,
+    5.5,
+    'left'
+  );
+  drawFittedSingleLine(
+    'Date:',
+    rColX[5] - 1.2,
+    y + rRow1H / 2,
+    rColW[4] - 2.0,
+    fonts.sans,
+    'normal',
+    6.7,
+    5.0,
+    'right'
+  );
+  if (dateWrapLines.length > 1) {
+    drawLinesBlock(
+      dateWrapLines,
+      rColX[5] + 1.1,
+      y,
+      rRow1H,
+      fonts.sans,
+      'normal',
+      6.9,
+      2.75,
+      'left',
+      'middle'
+    );
+  } else {
+    drawFittedSingleLine(
+      dateDisplay,
+      rColX[5] + 1.2,
+      y + rRow1H / 2,
+      rColW[5] - 2.2,
+      fonts.sans,
+      'normal',
+      7.9,
+      5.5,
+      'left'
+    );
+  }
+
+  // Ligne 2 : vide | vide | Horaires de travail de: | hDeb | à: | hFin
+  drawFittedSingleLine(
+    'Horaires de travail de:',
+    rColX[3] - 1.2,
+    rY1 + rRow2H / 2,
+    rColW[2] - 1.8,
+    fonts.sans,
+    'normal',
+    6.7,
+    5.0,
+    'right'
+  );
+  drawFittedSingleLine(
+    hDeb,
+    rColX[3] + 1.4,
+    rY1 + rRow2H / 2,
+    rColW[3] - 2.4,
+    fonts.sans,
+    'normal',
+    7.9,
+    5.5,
+    'left'
+  );
+  drawFittedSingleLine(
+    'à:',
+    rColX[5] - 1.2,
+    rY1 + rRow2H / 2,
+    rColW[4] - 2.0,
+    fonts.sans,
+    'normal',
+    6.7,
+    5.0,
+    'right'
+  );
+  drawFittedSingleLine(
+    hFin,
+    rColX[5] + 1.2,
+    rY1 + rRow2H / 2,
+    rColW[5] - 2.2,
+    fonts.sans,
+    'normal',
+    7.9,
+    5.5,
+    'left'
+  );
+
+  // Ligne 3 : Références : | meta.references | Température (en°C) à 8h00: | tMatin | à 16h15 : | tApresMidi
+  drawFittedSingleLine(
+    'Références :',
+    rColX[1] - 1.2,
+    rY2 + rRow3H / 2,
+    rColW[0] - 2.0,
+    fonts.sans,
+    'normal',
+    6.7,
+    5.0,
+    'right'
+  );
+  drawLinesBlock(
+    refLines,
+    rColX[1] + 1.4,
+    rY2,
+    rRow3H,
+    fonts.sans,
+    'normal',
+    7.4,
+    2.85,
+    'left',
+    'middle'
+  );
+  drawFittedSingleLine(
+    'Température (en°C) à 8h00:',
+    rColX[3] - 1.2,
+    rY2 + rRow3H / 2,
+    rColW[2] - 1.6,
+    fonts.sans,
+    'normal',
+    6.6,
+    4.9,
+    'right'
+  );
+  drawFittedSingleLine(
+    entry.tempMatin || '',
+    rColX[3] + 1.4,
+    rY2 + rRow3H / 2,
+    rColW[3] - 2.4,
+    fonts.sans,
+    'normal',
+    7.9,
+    5.5,
+    'left'
+  );
+  drawFittedSingleLine(
+    'à 16h15 :',
+    rColX[5] - 1.2,
+    rY2 + rRow3H / 2,
+    rColW[4] - 1.8,
+    fonts.sans,
+    'normal',
+    6.6,
+    4.9,
+    'right'
+  );
+  drawFittedSingleLine(
+    entry.tempApresMidi || '',
+    rColX[5] + 1.2,
+    rY2 + rRow3H / 2,
+    rColW[5] - 2.2,
+    fonts.sans,
+    'normal',
+    7.9,
+    5.5,
+    'left'
+  );
+
+  // Ligne 4 : Adresse chantier: | adresse
+  drawFittedSingleLine(
+    'Adresse chantier:',
+    rColX[1] - 1.2,
+    rY3 + rRow4H / 2,
+    rColW[0] - 1.8,
+    fonts.sans,
+    'normal',
+    6.6,
+    4.9,
+    'right'
+  );
+  drawLinesBlock(
+    addrLines,
+    rColX[1] + 1.4,
+    rY3,
+    rRow4H,
+    fonts.sans,
+    'normal',
+    7.5,
+    2.85,
+    'left',
+    'middle'
+  );
+
+  // Ligne 5 : Etat atmosphérique
+  drawLinesBlock(
+    atmoLines,
+    colX[4] + 2.1,
+    rY4 + 1.6,
+    rRow5H - 2.4,
+    fonts.sans,
+    'normal',
+    7.3,
+    3.15,
+    'left',
+    'top'
+  );
+
+  y = headerBottomY;
+
+  // -------------------------------------------------------------------------
+  // 5) Sections A & B — Ouvriers & Travaux exécutés
+  // -------------------------------------------------------------------------
+  const drawAbBar = () => {
+    drawHLine(colX[0], colX[9], y, LW_THICK);
+    drawHLine(colX[0], colX[9], y + barH, LW_THICK);
+    drawVLine(colX[1], y, y + barH, LW_THIN);
+    drawVLine(colX[4], y, y + barH, LW_THICK);
+    drawVLine(colX[5], y, y + barH, LW_THIN);
+
+    drawFittedSingleLine('A', colX[0] + spanW(0, 1) / 2, y + barH / 2, spanW(0, 1) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('OUVRIERS', colX[1] + spanW(1, 4) / 2, y + barH / 2, spanW(1, 4) - 2, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('B', colX[4] + spanW(4, 5) / 2, y + barH / 2, spanW(4, 5) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('TRAVAUX EXECUTES', colX[5] + 1.8, y + barH / 2, spanW(5, 9) - 3, fonts.sans, 'bold', 7.9, 6, 'left');
+    y += barH;
+  };
+
+  drawAbBar();
+
+  // Pré-calcul des coordonnées verticales des lignes A/B sur une même page pour la fusion "Firme"
+  let activeSpan: {
+    startY: number;
+    endRowIdx: number;
+    firme: string;
+    lastDrawY: number;
+  } | null = null;
+
+  const flushActiveFirmSpan = (endY: number) => {
+    if (!activeSpan) return;
+    const fLines = wrapLines(activeSpan.firme, colW[0] - 1.6, fonts.sans, 'normal', fontFirm);
+    drawLinesBlock(
+      fLines,
+      colX[0] + colW[0] / 2,
+      activeSpan.startY,
+      endY - activeSpan.startY,
+      fonts.sans,
+      'normal',
+      fontFirm,
+      2.6,
+      'center',
+      'middle'
+    );
+    activeSpan = null;
+  };
+
+  plan.abRows.forEach((row, rIdx) => {
+    const h = row.extraH;
+    const willBreak = y + h > maxBottomY && y > marginTop + 5;
+    if (willBreak) {
+      if (activeSpan) {
+        flushActiveFirmSpan(y);
+      }
+      closeCurrentPageFrame(y);
+      doc.addPage();
+      y = marginTop;
+      pageFrameTop = marginTop;
+      drawAbBar();
+    }
+
+    const rTop = y;
+    const rBot = y + h;
+
+    // Lignes verticales
+    drawVLine(colX[1], rTop, rBot, LW_THIN);
+    drawVLine(colX[3], rTop, rBot, LW_THIN);
+    drawVLine(colX[4], rTop, rBot, LW_THICK);
+
+    if (row.kind === 'subhead') {
+      drawFittedSingleLine('Firme', colX[0] + colW[0] / 2, rTop + h / 2, colW[0] - 1.4, fonts.sans, 'bold', 7.2, 5.5, 'center');
+      drawFittedSingleLine('Métiers', colX[1] + spanW(1, 3) / 2, rTop + h / 2, spanW(1, 3) - 1.4, fonts.sans, 'bold', 7.2, 5.5, 'center');
+      drawFittedSingleLine('Nbre', colX[3] + colW[3] / 2, rTop + h / 2, colW[3] - 1.0, fonts.sans, 'bold', 7.2, 5.5, 'center');
+      drawLinesBlock(row.travaux, colX[4] + padX, rTop, h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+      drawHLine(colX[0], colX[9], rBot, LW_THIN);
+    } else if (row.kind === 'total') {
+      if (activeSpan) flushActiveFirmSpan(rTop);
+      drawFittedSingleLine('TOTAL', colX[1] + spanW(1, 3) / 2, rTop + h / 2, spanW(1, 3) - 1.4, fonts.sans, 'bold', 7.6, 5.8, 'center');
+      drawFittedSingleLine(
+        workerTotal ? String(workerTotal) : '',
+        colX[3] + colW[3] / 2,
+        rTop + h / 2,
+        colW[3] - 1.0,
+        fonts.sans,
+        'bold',
+        7.6,
+        5.8,
+        'center'
+      );
+      drawLinesBlock(row.travaux, colX[4] + padX, rTop, h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+      drawHLine(colX[0], colX[9], rBot, LW_THIN);
+    } else {
+      const bodyIdx = rIdx - 1;
+      const w = row.worker;
+      let drawLeftBottomBorder = true;
+
+      if (w) {
+        if (w.firmeRowSpan > 0 && w.firme) {
+          if (activeSpan) flushActiveFirmSpan(rTop);
+          activeSpan = {
+            startY: rTop,
+            endRowIdx: bodyIdx + w.firmeRowSpan - 1,
+            firme: w.firme,
+            lastDrawY: rBot,
+          };
+          drawLeftBottomBorder = activeSpan.endRowIdx <= bodyIdx;
+        } else if (w.firmeRowSpan === 0 && activeSpan) {
+          activeSpan.lastDrawY = rBot;
+          drawLeftBottomBorder = activeSpan.endRowIdx <= bodyIdx;
+        } else if (activeSpan) {
+          flushActiveFirmSpan(rTop);
+        }
+
+        drawLinesBlock(row.metier, colX[1] + padX, rTop, h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+        drawFittedSingleLine(
+          w.nbre !== '' ? String(w.nbre) : '',
+          colX[3] + colW[3] / 2,
+          rTop + h / 2,
+          colW[3] - 1.0,
+          fonts.sans,
+          'normal',
+          fontBody,
+          5.2,
+          'center'
+        );
+      } else if (activeSpan) {
+        flushActiveFirmSpan(rTop);
+      }
+
+      drawLinesBlock(row.travaux, colX[4] + padX, rTop, h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+
+      if (drawLeftBottomBorder) {
+        drawHLine(colX[0], colX[9], rBot, LW_THIN);
+        if (activeSpan && activeSpan.endRowIdx <= bodyIdx) {
+          flushActiveFirmSpan(rBot);
+        }
+      } else {
+        drawHLine(colX[1], colX[9], rBot, LW_THIN);
+      }
+    }
+
+    y = rBot;
   });
+  if (activeSpan) flushActiveFirmSpan(y);
+
+  // -------------------------------------------------------------------------
+  // 6) Sections C & E — Matériel en service & Matériaux entrés ce jour
+  // -------------------------------------------------------------------------
+  const drawCeBar = () => {
+    drawHLine(colX[0], colX[9], y, LW_THICK);
+    drawHLine(colX[0], colX[9], y + barH, LW_THICK);
+    drawVLine(colX[2], y, y + barH, LW_THIN);
+    drawVLine(colX[7], y, y + barH, LW_THICK);
+    drawVLine(colX[8], y, y + barH, LW_THIN);
+
+    drawFittedSingleLine('C', colX[0] + spanW(0, 2) / 2, y + barH / 2, spanW(0, 2) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('MATERIEL EN SERVICE', colX[2] + spanW(2, 7) / 2, y + barH / 2, spanW(2, 7) - 2, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('E', colX[7] + spanW(7, 8) / 2, y + barH / 2, spanW(7, 8) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('MATERIAUX ENTRES CE JOUR', colX[8] + spanW(8, 9) / 2, y + barH / 2, spanW(8, 9) - 2, fonts.sans, 'bold', 7.7, 5.8, 'center');
+    y += barH;
+  };
+
+  ensurePageSpace(barH + (plan.ceRows[0]?.h || baseRowH));
+  drawCeBar();
+
+  for (const r of plan.ceRows) {
+    ensurePageSpace(r.h, drawCeBar);
+    const rTop = y;
+    const rBot = y + r.h;
+    drawVLine(colX[2], rTop, rBot, LW_THIN);
+    drawVLine(colX[7], rTop, rBot, LW_THICK);
+    drawHLine(colX[0], colX[9], rBot, LW_THIN);
+
+    if (r.qty) {
+      drawFittedSingleLine(r.qty, colX[2] - 1.5, rTop + r.h / 2, spanW(0, 2) - 2.2, fonts.sans, 'normal', fontBody, 5.2, 'right');
+    }
+    drawLinesBlock(r.mTxt, colX[2] + padX, rTop, r.h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+    drawLinesBlock(r.eTxt, colX[7] + padX, rTop, r.h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+    y = rBot;
+  }
+
+  // -------------------------------------------------------------------------
+  // 7) Section F — Essais sur chantier
+  // -------------------------------------------------------------------------
+  const drawFBar = () => {
+    drawHLine(colX[0], colX[9], y, LW_THICK);
+    drawHLine(colX[0], colX[9], y + barH, LW_THICK);
+    drawVLine(colX[2], y, y + barH, LW_THIN);
+    drawVLine(colX[7], y, y + barH, LW_THICK);
+
+    drawFittedSingleLine('F', colX[0] + spanW(0, 2) / 2, y + barH / 2, spanW(0, 2) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('ESSAIS SUR CHANTIER', colX[2] + spanW(2, 7) / 2, y + barH / 2, spanW(2, 7) - 2, fonts.sans, 'bold', 7.9, 6, 'center');
+    y += barH;
+  };
+
+  ensurePageSpace(barH + (plan.fRows[0]?.h || baseRowH));
+  drawFBar();
+
+  for (const r of plan.fRows) {
+    ensurePageSpace(r.h, drawFBar);
+    const rTop = y;
+    const rBot = y + r.h;
+    drawVLine(colX[7], rTop, rBot, LW_THICK);
+    drawHLine(colX[0], colX[9], rBot, LW_THIN);
+    drawLinesBlock(r.txt, colX[0] + padX, rTop, r.h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+    y = rBot;
+  }
+
+  // -------------------------------------------------------------------------
+  // 8) Section H — Evénements imprévus
+  // -------------------------------------------------------------------------
+  const drawHBar = () => {
+    drawHLine(colX[0], colX[9], y, LW_THICK);
+    drawHLine(colX[0], colX[9], y + barH, LW_THICK);
+    drawVLine(colX[2], y, y + barH, LW_THIN);
+    drawVLine(colX[7], y, y + barH, LW_THICK);
+
+    drawFittedSingleLine('H', colX[0] + spanW(0, 2) / 2, y + barH / 2, spanW(0, 2) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('EVENEMENTS IMPREVUS', colX[2] + spanW(2, 7) / 2, y + barH / 2, spanW(2, 7) - 2, fonts.sans, 'bold', 7.9, 6, 'center');
+    y += barH;
+  };
+
+  ensurePageSpace(barH + (plan.hRows[0]?.h || baseRowH));
+  drawHBar();
+
+  for (const r of plan.hRows) {
+    ensurePageSpace(r.h, drawHBar);
+    const rTop = y;
+    const rBot = y + r.h;
+    drawVLine(colX[7], rTop, rBot, LW_THICK);
+    drawHLine(colX[0], colX[9], rBot, LW_THIN);
+    drawLinesBlock(r.txt, colX[0] + padX, rTop, r.h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+    y = rBot;
+  }
+
+  // -------------------------------------------------------------------------
+  // 9) Sections J & K — Décisions prises & Visites divers
+  // -------------------------------------------------------------------------
+  const drawJkBar = () => {
+    drawHLine(colX[0], colX[9], y, LW_THICK);
+    drawHLine(colX[0], colX[9], y + barH, LW_THICK);
+    drawVLine(colX[2], y, y + barH, LW_THIN);
+    drawVLine(colX[5], y, y + barH, LW_THICK);
+    drawVLine(colX[6], y, y + barH, LW_THIN);
+
+    drawFittedSingleLine('J', colX[0] + spanW(0, 2) / 2, y + barH / 2, spanW(0, 2) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('DECISION PRISES', colX[2] + spanW(2, 5) / 2, y + barH / 2, spanW(2, 5) - 2, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('K', colX[5] + spanW(5, 6) / 2, y + barH / 2, spanW(5, 6) - 1, fonts.sans, 'bold', 7.9, 6, 'center');
+    drawFittedSingleLine('VISITE DIVERS', colX[6] + spanW(6, 9) / 2, y + barH / 2, spanW(6, 9) - 2, fonts.sans, 'bold', 7.9, 6, 'center');
+    y += barH;
+  };
+
+  ensurePageSpace(barH + (plan.jkRows[0]?.h || baseRowH));
+  drawJkBar();
+
+  for (const r of plan.jkRows) {
+    ensurePageSpace(r.h, drawJkBar);
+    const rTop = y;
+    const rBot = y + r.h;
+    drawVLine(colX[5], rTop, rBot, LW_THICK);
+    drawHLine(colX[0], colX[9], rBot, LW_THIN);
+    drawLinesBlock(r.dTxt, colX[0] + padX, rTop, r.h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+    drawLinesBlock(r.vTxt, colX[5] + padX, rTop, r.h, fonts.sans, 'normal', fontBody, lineStepBody, 'left', 'middle');
+    y = rBot;
+  }
+
+  // -------------------------------------------------------------------------
+  // 10) Signatures officielles (cachet INASEP + contre-signature entrepreneur)
+  // -------------------------------------------------------------------------
+  ensurePageSpace(signHeadH + signBodyH);
+
+  drawHLine(colX[0], colX[9], y, LW_THICK);
+  drawHLine(colX[0], colX[9], y + signHeadH, LW_THIN);
+  drawVLine(colX[6], y, y + signHeadH + signBodyH, LW_THICK);
+
+  drawFittedSingleLine(
+    'Le préposé à la surveillance :',
+    colX[0] + spanW(0, 6) / 2,
+    y + signHeadH / 2,
+    spanW(0, 6) - 4,
+    fonts.sans,
+    'bold',
+    7.9,
+    6,
+    'center'
+  );
+  drawFittedSingleLine(
+    "L'entrepreneur ou son délégué :",
+    colX[6] + spanW(6, 9) / 2,
+    y + signHeadH / 2,
+    spanW(6, 9) - 4,
+    fonts.sans,
+    'bold',
+    7.9,
+    6,
+    'center'
+  );
+
+  const sBodyTop = y + signHeadH;
+  const sBodyBot = sBodyTop + signBodyH;
+
+  // Carte cachet INASEP (gauche du bloc contrôleur, fidèle à .a4-stamp-card)
+  const stampX = colX[0] + 2.5;
+  const stampW = 26.5;
+  let scY = sBodyTop + 2.2;
+  drawLinesBlock(
+    wrapLines(preposeName || 'INASEP', stampW, fonts.sans, 'bold', 5.6),
+    stampX,
+    scY,
+    2.6,
+    fonts.sans,
+    'bold',
+    5.6,
+    2.2,
+    'left',
+    'top',
+    [10, 91, 156]
+  );
+  scY += 2.3;
+  drawLinesBlock(
+    ['// Contrôleur de chantier'],
+    stampX,
+    scY,
+    2.4,
+    fonts.sans,
+    'italic',
+    5.3,
+    2.1,
+    'left',
+    'top',
+    [10, 91, 156]
+  );
+  scY += 2.2;
+  drawLinesBlock(
+    ["Bureau d'études Distribution", 'Et assainissement des eaux'],
+    stampX,
+    scY,
+    4.6,
+    fonts.sans,
+    'normal',
+    5.1,
+    2.1,
+    'left',
+    'top',
+    [30, 41, 59]
+  );
+  scY += 4.9;
+  if (logoDataUrl) {
+    try {
+      const miniW = 23.8;
+      const miniH = miniW / INASEP_LOGO_ASPECT_RATIO;
+      doc.addImage(logoDataUrl, 'JPEG', stampX, scY, miniW, miniH);
+    } catch {
+      // ignore mini logo error
+    }
+  }
+
+  // Bloc droit du contrôleur (nom + statut eID / SHA-256)
+  const ctrlX = stampX + stampW + 3.0;
+  const ctrlMaxW = colX[6] - ctrlX - 2.2;
+  const ctrlDisplayName =
+    entry.signedControleurCertSubject || entry.signedControleurName || preposeName;
+  let cY = sBodyTop + 2.2;
+  if (ctrlDisplayName) {
+    const nLines = wrapLines(ctrlDisplayName, ctrlMaxW, fonts.sans, 'bold', 8.8);
+    drawLinesBlock(nLines, ctrlX, cY, nLines.length * 3.4, fonts.sans, 'bold', 8.8, 3.4, 'left', 'top');
+    cY += nLines.length * 3.4 + 1.4;
+  }
+
+  if (entry.signedControleurEidVerified) {
+    drawLinesBlock(
+      ['Signature certifiée eID (PAdES)'],
+      ctrlX,
+      cY,
+      2.8,
+      fonts.sans,
+      'bold',
+      6.3,
+      2.5,
+      'left',
+      'top',
+      [4, 120, 87]
+    );
+    cY += 2.7;
+    if (entry.signedControleurCertIssuer) {
+      const issLines = wrapLines(`Émetteur : ${entry.signedControleurCertIssuer}`, ctrlMaxW, fonts.sans, 'normal', 6.0);
+      drawLinesBlock(issLines, ctrlX, cY, issLines.length * 2.4, fonts.sans, 'normal', 6.0, 2.4, 'left', 'top');
+      cY += issLines.length * 2.4;
+    }
+    if (entry.signedControleurCertSerial) {
+      const serLines = wrapLines(`N° cert. : ${entry.signedControleurCertSerial}`, ctrlMaxW, fonts.sans, 'normal', 6.0);
+      drawLinesBlock(serLines, ctrlX, cY, serLines.length * 2.4, fonts.sans, 'normal', 6.0, 2.4, 'left', 'top');
+      cY += serLines.length * 2.4;
+    }
+    if (entry.signedControleurAt) {
+      drawLinesBlock(
+        [`Le ${new Date(entry.signedControleurAt).toLocaleString('fr-BE')}`],
+        ctrlX,
+        cY,
+        2.4,
+        fonts.sans,
+        'normal',
+        6.0,
+        2.4,
+        'left',
+        'top'
+      );
+      cY += 2.5;
+    }
+    if (entry.signedControleurPdfSha256) {
+      drawLinesBlock(
+        [`PDF SHA-256 : ${entry.signedControleurPdfSha256.slice(0, 20)}…`],
+        ctrlX,
+        cY,
+        2.3,
+        fonts.mono,
+        'normal',
+        5.2,
+        2.2,
+        'left',
+        'top',
+        [30, 41, 59]
+      );
+    }
+  } else if (entry.signedControleurAt) {
+    drawLinesBlock(
+      [
+        'Cachet interne SHA-256 (non eID)',
+        `Le ${new Date(entry.signedControleurAt).toLocaleString('fr-BE')}`,
+      ],
+      ctrlX,
+      cY,
+      5.0,
+      fonts.sans,
+      'normal',
+      6.0,
+      2.4,
+      'left',
+      'top'
+    );
+    cY += 5.0;
+    if (entry.signedControleurHash) {
+      const hashLines = wrapLines(
+        `SHA-256 : ${entry.signedControleurHash}`,
+        ctrlMaxW,
+        fonts.mono,
+        'normal',
+        5.1
+      );
+      drawLinesBlock(
+        hashLines,
+        ctrlX,
+        cY,
+        hashLines.length * 2.2,
+        fonts.mono,
+        'normal',
+        5.1,
+        2.2,
+        'left',
+        'top',
+        [30, 41, 59]
+      );
+    }
+  } else {
+    setText(fonts.mono, 'normal', 4.9, [100, 116, 139]);
+    doc.text(
+      `Réf. B.O.C : ${entry.id} · SHA256:${canonicalShortHex.slice(0, 16)}`,
+      ctrlX,
+      sBodyBot - 2.2
+    );
+  }
+
+  // Bloc entrepreneur / délégué
+  const entX = colX[6] + 2.5;
+  const entMaxW = colX[9] - entX - 2.5;
+  const entDisplayName =
+    entry.signedLecteurCertSubject || entry.signedLecteurName || entry.sigEntrepreneur || '';
+  if (entDisplayName) {
+    let eY = sBodyTop + 2.2;
+    const eLines = wrapLines(entDisplayName, entMaxW, fonts.sans, 'bold', 8.8);
+    drawLinesBlock(eLines, entX, eY, eLines.length * 3.4, fonts.sans, 'bold', 8.8, 3.4, 'left', 'top');
+    eY += eLines.length * 3.4 + 1.4;
+
+    if (entry.signedLecteurEidVerified) {
+      drawLinesBlock(
+        ['Contre-signature certifiée eID'],
+        entX,
+        eY,
+        2.8,
+        fonts.sans,
+        'bold',
+        6.3,
+        2.5,
+        'left',
+        'top',
+        [4, 120, 87]
+      );
+      eY += 2.7;
+      if (entry.signedLecteurCertIssuer) {
+        const issLines = wrapLines(`Émetteur : ${entry.signedLecteurCertIssuer}`, entMaxW, fonts.sans, 'normal', 6.0);
+        drawLinesBlock(issLines, entX, eY, issLines.length * 2.4, fonts.sans, 'normal', 6.0, 2.4, 'left', 'top');
+        eY += issLines.length * 2.4;
+      }
+      if (entry.signedLecteurAt) {
+        drawLinesBlock(
+          [`Le ${new Date(entry.signedLecteurAt).toLocaleString('fr-BE')}`],
+          entX,
+          eY,
+          2.4,
+          fonts.sans,
+          'normal',
+          6.0,
+          2.4,
+          'left',
+          'top'
+        );
+      }
+    } else if (entry.signedLecteurAt) {
+      drawLinesBlock(
+        [
+          'Contre-signature enregistrée',
+          `Le ${new Date(entry.signedLecteurAt).toLocaleString('fr-BE')}`,
+        ],
+        entX,
+        eY,
+        5.0,
+        fonts.sans,
+        'normal',
+        6.0,
+        2.4,
+        'left',
+        'top'
+      );
+      eY += 5.0;
+      if (entry.signedLecteurHash) {
+        const hLines = wrapLines(
+          `SHA-256 : ${entry.signedLecteurHash}`,
+          entMaxW,
+          fonts.mono,
+          'normal',
+          5.1
+        );
+        drawLinesBlock(
+          hLines,
+          entX,
+          eY,
+          hLines.length * 2.2,
+          fonts.mono,
+          'normal',
+          5.1,
+          2.2,
+          'left',
+          'top',
+          [30, 41, 59]
+        );
+      }
+    }
+  }
+
+  y = sBodyBot;
+  closeCurrentPageFrame(y);
 }
 
 export async function generateSignableJdtPdfBlob(params: {
@@ -438,16 +1604,16 @@ export async function generateSignableJdtPdfBlob(params: {
     doc.setPage(p);
     doc.setDrawColor(203, 213, 225);
     doc.setLineWidth(0.2);
-    doc.line(10, ph - 11, pw - 10, ph - 11);
+    doc.line(8, ph - 11, pw - 8, ph - 11);
     doc.setFont(fonts.mono, 'normal');
     doc.setFontSize(6.6);
     doc.setTextColor(100, 116, 139);
     doc.text(
       `BOC-JDT-REF:${entry.id} · BOC-SHA256:${shortHex}`,
-      10,
+      8,
       ph - 6.5
     );
-    doc.text(`Page ${p}/${pageCount}`, pw - 10, ph - 6.5, { align: 'right' });
+    doc.text(`Page ${p}/${pageCount}`, pw - 8, ph - 6.5, { align: 'right' });
   }
 
   const cleanCode = (project.code || 'CHANTIER').replace(/[^\w.-]+/g, '_');
@@ -521,16 +1687,16 @@ export async function generateSignableBatchJdtPdfBlob(params: {
     doc.setPage(p);
     doc.setDrawColor(203, 213, 225);
     doc.setLineWidth(0.2);
-    doc.line(10, ph - 11, pw - 10, ph - 11);
+    doc.line(8, ph - 11, pw - 8, ph - 11);
     doc.setFont(fonts.mono, 'normal');
     doc.setFontSize(6.6);
     doc.setTextColor(100, 116, 139);
     doc.text(
       `Lot B.O.C (${sorted.length} JDT) · ${project.code} · Signer avec eID`,
-      10,
+      8,
       ph - 6.5
     );
-    doc.text(`Page ${p}/${pageCount}`, pw - 10, ph - 6.5, { align: 'right' });
+    doc.text(`Page ${p}/${pageCount}`, pw - 8, ph - 6.5, { align: 'right' });
   }
 
   const cleanCode = (project.code || 'CHANTIER').replace(/[^\w.-]+/g, '_');

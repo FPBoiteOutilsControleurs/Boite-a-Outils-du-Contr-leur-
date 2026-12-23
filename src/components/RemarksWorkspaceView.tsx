@@ -25,6 +25,8 @@ import {
 import { PROJECT_COLOR_PALETTE } from '../data/initialData';
 import {
   ConductorGrant,
+  PcCarnetState,
+  PcTroncon,
   Project,
   SiteRemark,
   SiteRemarkActorRole,
@@ -42,6 +44,8 @@ import { exportSiteRemarksToExcel } from '../utils/siteRemarksExcelExport';
 import { getLocalRemarkPhotoIds } from '../utils/localRemarkPhotos';
 import { ConductorAccessModal } from './ConductorAccessModal';
 import { PhotoSyncModal } from './PhotoSyncModal';
+import { CheckCvPanel } from './CheckCvPanel';
+import { mergeCheckCvRows } from '../utils/checkCv';
 
 interface RemarksWorkspaceViewProps {
   role: SiteRemarkActorRole;
@@ -112,6 +116,10 @@ interface RemarksWorkspaceViewProps {
   archivedProjectIds?: string[];
   canGrantRemarks?: boolean;
   canGrantJdt?: boolean;
+  pcTroncons?: PcTroncon[];
+  pcCarnetStates?: PcCarnetState[];
+  onSaveCheckCvState?: (state: PcCarnetState) => Promise<void>;
+  onDeleteCheckCvState?: (stateId: string) => Promise<void>;
 }
 
 type StatusFilter = 'all' | 'open' | 'a_corriger' | 'levee' | 'cloturee';
@@ -239,6 +247,10 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
   archivedProjectIds = [],
   canGrantRemarks = true,
   canGrantJdt = true,
+  pcTroncons = [],
+  pcCarnetStates = [],
+  onSaveCheckCvState,
+  onDeleteCheckCvState,
 }) => {
   const isController = role === 'controleur';
   const photoCacheRef = useRef<Map<string, string | null>>(new Map());
@@ -253,6 +265,7 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
       : projects[0]?.id || 'all'
   );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [innerTab, setInnerTab] = useState<'remarques' | 'check-cv'>('remarques');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1375,39 +1388,43 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
                 ))}
               </select>
             )}
-            <button
-              type="button"
-              onClick={() => openExportModal(activeProjectId)}
-              disabled={scopedRemarks.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-xs font-bold text-emerald-800 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Exporter Excel</span>
-            </button>
-            {isController && ownerUid && (
-              <button
-                type="button"
-                onClick={() => setPhotoSyncOpen(true)}
-                title="Transférer les photos locales en direct du GSM vers le PC (QR code / code 6 chiffres)"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-800 cursor-pointer"
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Photos GSM</span>
-                {missingPhotoIds.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px] font-bold">
-                    {missingPhotoIds.length}
-                  </span>
+            {!(isController && activeProject && innerTab === 'check-cv') && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openExportModal(activeProjectId)}
+                  disabled={scopedRemarks.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-xs font-bold text-emerald-800 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Exporter Excel</span>
+                </button>
+                {isController && ownerUid && (
+                  <button
+                    type="button"
+                    onClick={() => setPhotoSyncOpen(true)}
+                    title="Transférer les photos locales en direct du GSM vers le PC (QR code / code 6 chiffres)"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-800 cursor-pointer"
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Photos GSM</span>
+                    {missingPhotoIds.length > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px] font-bold">
+                        {missingPhotoIds.length}
+                      </span>
+                    )}
+                  </button>
                 )}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Imprimer</span>
+                </button>
+              </>
             )}
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Imprimer</span>
-            </button>
             {isController && onSaveConductorGrant && (
               <button
                 type="button"
@@ -1418,7 +1435,7 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
                 <span className="hidden sm:inline">Accès conducteur</span>
               </button>
             )}
-            {isController && onCreateRemark && (
+            {isController && onCreateRemark && !(activeProject && innerTab === 'check-cv') && (
               <button
                 type="button"
                 onClick={() => openCreateModal(null)}
@@ -1431,7 +1448,36 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
           </div>
         </div>
 
+        {/* Onglets Remarques / Check CV (quand un chantier précis est sélectionné) */}
+        {isController && activeProject && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setInnerTab('remarques')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                innerTab === 'remarques'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Remarques ({scopedRemarks.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setInnerTab('check-cv')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                innerTab === 'check-cv'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Check CV ({mergeCheckCvRows(activeProject.id, pcTroncons, pcCarnetStates).length})
+            </button>
+          </div>
+        )}
+
         {/* Filtre par statut + résumé + recherche */}
+        {!(isController && activeProject && innerTab === 'check-cv') && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative" ref={filterMenuRef}>
@@ -1525,8 +1571,25 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
             />
           </div>
         </div>
+        )}
       </div>
 
+      {/* Vue Check CV */}
+      {isController && activeProject && innerTab === 'check-cv' ? (
+        <CheckCvPanel
+          project={activeProject}
+          troncons={pcTroncons}
+          carnetStates={pcCarnetStates}
+          onSaveCheckCvState={
+            onSaveCheckCvState || (async () => undefined)
+          }
+          onDeleteCheckCvState={
+            onDeleteCheckCvState || (async () => undefined)
+          }
+          readOnly={!onSaveCheckCvState}
+        />
+      ) : (
+        <>
       {/* Print Header */}
       <div className="hidden print:block mb-4 border-b border-slate-300 pb-2">
         <h1 className="text-lg font-bold text-slate-900">
@@ -1845,6 +1908,8 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
           </div>
         )}
       </div>
+        </>
+      )}
 
       {/* Modal: Nouvelle remarque / Contre-remarque (Étape 1) */}
       {createModal.open && (

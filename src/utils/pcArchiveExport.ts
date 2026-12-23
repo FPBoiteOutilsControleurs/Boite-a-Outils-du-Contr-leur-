@@ -39,8 +39,9 @@ import {
   buildGlobalBordereauExcelBuffer,
   EaSyntheseGroup,
 } from './pcExcelExport';
-import { formatDateFrShort, parseOuvriersFromEntry } from './jdtHelpers';
+import { formatDateFrShort } from './jdtHelpers';
 import { buildSiteRemarksExcelBuffer } from './siteRemarksExcelExport';
+import { generateSignableJdtPdfBlob } from './eidSigning';
 
 export interface BocArchiveBundleV2 {
   bocArchiveVersion: 2;
@@ -496,143 +497,8 @@ export async function generateJdtEntryPdfBlob(params: {
   meta?: PcDossierMeta;
   controllerName?: string;
 }): Promise<Blob> {
-  const { entry, project, meta, controllerName } = params;
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const fonts = await ensurePdfFonts(doc);
-  const pw = doc.internal.pageSize.getWidth();
-
-  doc.setFillColor(10, 91, 156);
-  doc.rect(10, 10, pw - 20, 12, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont(fonts.sans, 'bold');
-  doc.setFontSize(11);
-  doc.text('I.N.A.S.E.P. — JOURNAL DES TRAVAUX', 14, 17.5);
-  doc.setFont(fonts.mono, 'bold');
-  doc.setFontSize(9.5);
-  doc.text(`JOURNAL N° ${entry.journalNum}  ·  ${formatDateFrShort(entry.date)}`, pw - 14, 17.5, {
-    align: 'right',
-  });
-
-  doc.setTextColor(15, 23, 42);
-  doc.setFont(fonts.sans, 'normal');
-  doc.setFontSize(8.5);
-
-  const ent = meta?.entrepriseNom || '—';
-  const addrCh = meta?.adresseChantier || project.commune || '—';
-  const prep = entry.prepose || meta?.preposeSurveillance || controllerName || '—';
-  const atmoStr =
-    (entry.etatAtmo && entry.etatAtmo.length > 0 ? entry.etatAtmo.join(', ') : '') ||
-    entry.meteo ||
-    '—';
-  const dateDisplay =
-    entry.periodStart && entry.periodEnd && entry.periodEnd > entry.periodStart
-      ? `${formatDateFrShort(entry.periodStart)} au ${formatDateFrShort(entry.periodEnd)}`
-      : formatDateFrShort(entry.date);
-
-  autoTable(doc, {
-    startY: 24,
-    theme: 'grid',
-    styles: {
-      font: fonts.sans,
-      fontSize: 8,
-      cellPadding: 1.8,
-      lineColor: [148, 163, 184],
-      textColor: [15, 23, 42],
-    },
-    margin: { left: 10, right: 10 },
-    body: [
-      [
-        { content: `N° Marché : ${project.code}`, styles: { fontStyle: 'bold' } },
-        { content: `Chantier : ${meta?.pseudo || project.name}` },
-      ],
-      [
-        { content: `Entrepreneur : ${ent}` },
-        { content: `Adresse chantier : ${addrCh}` },
-      ],
-      [
-        { content: `Date : ${dateDisplay}  |  Horaire : ${entry.horaireDebut || '07:30'} → ${entry.horaireFin || '16:00'}` },
-        { content: `Préposé surveillance : ${prep}` },
-      ],
-      [
-        { content: `T° 8h00 : ${entry.tempMatin || '—'}  |  T° 16h15 : ${entry.tempApresMidi || '—'}` },
-        { content: `Météo / État atmosphérique : ${atmoStr}` },
-      ],
-    ],
-  });
-
-  const ouvRows = parseOuvriersFromEntry(entry);
-  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 3;
-
-  autoTable(doc, {
-    startY: y,
-    theme: 'grid',
-    styles: { font: fonts.sans, fontSize: 8, cellPadding: 1.6, lineColor: [148, 163, 184] },
-    headStyles: { fillColor: [30, 58, 95], textColor: [255, 255, 255], fontStyle: 'bold' },
-    margin: { left: 10, right: 10 },
-    head: [['A. Entreprise / Firme', 'Métier / Qualification', 'Effectif']],
-    body:
-      ouvRows.length > 0
-        ? [
-            ...ouvRows.map((r) => [r.firme || '—', r.metier || '—', String(r.nbre || 0)]),
-            [
-              { content: 'Total effectif présent sur chantier', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
-              { content: String(entry.ouvriersCount || ouvRows.reduce((s, r) => s + r.nbre, 0)), styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
-            ],
-          ]
-        : [['Aucun ouvrier renseigné', '—', '0']],
-  });
-
-  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 3;
-
-  const sections: Array<[string, string]> = [
-    ['B. TRAVAUX EXÉCUTÉS', entry.travaux || '—'],
-    ['C. MATÉRIEL EN SERVICE', entry.materiel || '—'],
-    ['E. MATÉRIAUX ENTRÉS CE JOUR', entry.materiaux || '—'],
-    ['F. ESSAIS SUR CHANTIER', entry.essais || '—'],
-    ['H. ÉVÉNEMENTS IMPRÉVUS & INTEMPÉRIES', entry.evenements || '—'],
-    ['J. DÉCISIONS PRISES', entry.decisions || '—'],
-    ['K. VISITES DIVERS', entry.visites || '—'],
-  ];
-
-  autoTable(doc, {
-    startY: y,
-    theme: 'grid',
-    styles: { font: fonts.sans, fontSize: 8, cellPadding: 2, lineColor: [148, 163, 184], textColor: [15, 23, 42] },
-    headStyles: { fillColor: [30, 58, 95], textColor: [255, 255, 255], fontStyle: 'bold' },
-    columnStyles: { 0: { cellWidth: 52, fontStyle: 'bold', fillColor: [248, 250, 252] } },
-    margin: { left: 10, right: 10 },
-    body: sections.map(([lbl, val]) => [lbl, val]),
-  });
-
-  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
-  if (y > 260) {
-    doc.addPage();
-    y = 18;
-  }
-
-  autoTable(doc, {
-    startY: y,
-    theme: 'grid',
-    styles: { font: fonts.sans, fontSize: 8, cellPadding: 2.5, lineColor: [148, 163, 184] },
-    headStyles: { fillColor: [30, 58, 95], textColor: [255, 255, 255], fontStyle: 'bold' },
-    margin: { left: 10, right: 10, bottom: 14 },
-    head: [['Signature Entrepreneur / Délégué', 'Signature Contrôleur / Surveillant INASEP']],
-    body: [
-      [
-        entry.signedLecteurEidVerified
-          ? `${entry.signedLecteurCertSubject || entry.signedLecteurName || entry.sigEntrepreneur || 'Entrepreneur'}\nCertifié eID (${entry.signedLecteurCertIssuer || 'Citizen CA'})\nLe ${entry.signedLecteurAt ? formatDateFrShort(entry.signedLecteurAt.slice(0, 10)) : ''}`
-          : entry.sigEntrepreneur || 'Non signé',
-        entry.signedControleurEidVerified
-          ? `${entry.signedControleurCertSubject || entry.signedControleurName || prep}\nCertifié eID (PAdES) · ${entry.signedControleurCertIssuer || 'Citizen CA'}\nCert. N° : ${entry.signedControleurCertSerial || '—'}\nLe ${entry.signedControleurAt ? formatDateFrShort(entry.signedControleurAt.slice(0, 10)) : ''}`
-          : entry.signedControleurHash
-          ? `${entry.signedControleurName || prep}\nCachet interne SHA-256 : ${entry.signedControleurHash}\nLe ${entry.signedControleurAt ? formatDateFrShort(entry.signedControleurAt.slice(0, 10)) : ''}`
-          : entry.sigSurveillant || prep,
-      ],
-    ],
-  });
-
-  addPdfFooters(doc, fonts, 'I.N.A.S.E.P. — Journal des Travaux · B.O.C');
-  return doc.output('blob');
+  const { blob } = await generateSignableJdtPdfBlob(params);
+  return blob;
 }
 
 export async function generateGlobalBordereauPdfBlob(data: PcProjectV2): Promise<Blob> {

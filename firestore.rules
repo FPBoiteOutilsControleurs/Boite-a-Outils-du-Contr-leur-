@@ -515,7 +515,7 @@ service cloud.firestore {
         && data.stateType in [
           'manual_line', 'statut_ligne', 'override', 'cv_auto',
           'voirie_config', 'demolition_config', 'observation_override',
-          'justif_cumul', 'ea_detail'
+          'justif_cumul', 'ea_detail', 'check_cv'
         ]
         && data.key is string && data.key.size() >= 1 && data.key.size() <= 140
         && (!('posteId' in data) || (data.posteId is string && data.posteId.size() <= 80))
