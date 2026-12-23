@@ -4,8 +4,8 @@ export const ROOT_ADMIN_CONFIGS: readonly {
   email: string;
   displayName: string;
 }[] = [
-  { email: 'pirquinfabien@gmail.com', displayName: 'Fabien Pirquin (Principal)' },
-  { email: 'fabien.pirquin@inasep.be', displayName: 'Fabien Pirquin (Pro)' },
+  { email: 'pirquinfabien@gmail.com', displayName: 'Fabien Pirquin' },
+  { email: 'fabien.pirquin@inasep.be', displayName: 'Fabien Pirquin' },
 ] as const;
 
 export const ROOT_ADMIN_EMAILS: readonly string[] = ROOT_ADMIN_CONFIGS.map(

@@ -1102,16 +1102,16 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
                 className="group text-left bg-white rounded-2xl border border-slate-200 hover:border-teal-400 p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-start gap-2.5 min-w-0">
                     <span
-                      className="w-3.5 h-3.5 rounded-md shrink-0 ring-2 ring-slate-100"
+                      className="w-3.5 h-3.5 rounded-md shrink-0 ring-2 ring-slate-100 mt-0.5"
                       style={{ backgroundColor: proj.color }}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-500 truncate">
+                      <div className="text-xs font-bold text-slate-500 break-words">
                         {proj.code}
                       </div>
-                      <h2 className="text-sm font-bold text-slate-900 truncate group-hover:text-teal-700 transition-colors">
+                      <h2 className="text-sm font-bold text-slate-900 leading-snug break-words group-hover:text-teal-700 transition-colors">
                         {proj.name}
                       </h2>
                     </div>
@@ -1143,11 +1143,11 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
                   </div>
                 </div>
 
-                <div className="text-xs text-slate-500 truncate">
+                <div className="text-xs text-slate-500 leading-snug break-words">
                   {proj.commune}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-1">
+                <div className="grid grid-cols-3 gap-2 pt-1 mt-auto">
                   <div className="rounded-lg bg-rose-50 border border-rose-100 px-2.5 py-1.5 text-center">
                     <div className="text-sm font-bold text-rose-700 tabular-nums">
                       {aCorriger}
@@ -1358,7 +1358,7 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
                     style={{ backgroundColor: activeProject.color }}
                   />
                 )}
-                <h1 className="text-base sm:text-lg font-display font-bold text-slate-900 truncate">
+                <h1 className="text-base sm:text-lg font-display font-bold text-slate-900 leading-snug break-words">
                   {activeProject
                     ? `Remarques · ${activeProject.code} — ${activeProject.name}`
                     : 'Toutes les remarques de chantier'}

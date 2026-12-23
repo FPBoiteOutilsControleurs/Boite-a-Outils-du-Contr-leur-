@@ -2158,9 +2158,9 @@ export default function App() {
   ) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#071430] via-[#0B1F4D] to-[#08173A] flex flex-col items-center justify-center gap-4 p-6">
-        <div className="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-cyan-400/45 shadow-xl">
+        <div className="w-16 h-16 rounded-2xl overflow-hidden ring-1 ring-sky-300/40 bg-[#0A4AB2] shadow-xl">
           <img
-            src="src/assets/images/boc_logo_emblem_flashy.png"
+            src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
             alt="Logo B.O.C"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
@@ -2193,9 +2193,9 @@ export default function App() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#071430] via-[#0E275E] to-[#081A42] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl border border-white/20 p-7 space-y-5 text-center">
-          <div className="w-14 h-14 mx-auto rounded-2xl overflow-hidden ring-2 ring-red-200 shadow-md bg-[#052BB8]">
+          <div className="w-14 h-14 mx-auto rounded-2xl overflow-hidden ring-2 ring-red-200 shadow-md bg-[#0A4AB2]">
             <img
-              src="src/assets/images/boc_logo_emblem_flashy.png"
+              src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
               alt="Logo B.O.C"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
@@ -2266,9 +2266,9 @@ export default function App() {
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#071430] via-[#0B1F4D] to-[#08173A] flex flex-col items-center justify-center gap-4 p-6">
-        <div className="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-cyan-400/45 shadow-xl">
+        <div className="w-16 h-16 rounded-2xl overflow-hidden ring-1 ring-sky-300/40 bg-[#0A4AB2] shadow-xl">
           <img
-            src="src/assets/images/boc_logo_emblem_flashy.png"
+            src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
             alt="Logo B.O.C"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
@@ -2286,6 +2286,15 @@ export default function App() {
   }
 
   const uid = user.uid;
+  const effectiveDisplayName =
+    ownAccessEntry?.displayName?.trim() ||
+    (isRootAdminEmail(userEmailNormalized)
+      ? 'Fabien Pirquin'
+      : controller.displayName || controller.email);
+  const effectiveController: ControllerProfile = {
+    ...controller,
+    displayName: effectiveDisplayName,
+  };
 
   const filterByProject = <T extends { projectId: string }>(items: T[]): T[] =>
     selectedProjectId === 'all'
@@ -8751,6 +8760,11 @@ export default function App() {
       <div id="boc-app-shell" className="min-h-screen flex bg-[#f1f5fb] text-slate-900">
         <Sidebar
           activeTab={activeTab}
+          activeLiveAppId={liveAppId}
+          onOpenLiveApp={(id) => {
+            if (!allowedApps[id]) return;
+            setLiveAppId(id);
+          }}
           onSelectTab={(tab) => {
             setLiveAppId(null);
             setPcFocusProjectId(null);
@@ -8773,7 +8787,7 @@ export default function App() {
           )}
           onReactivateLocalBackup={() => void localBackup.reactivateFolder()}
           onSignOut={handleSignOut}
-          controller={controller}
+          controller={effectiveController}
           allowedApps={allowedApps}
           allowedAppsCount={allowedAppsCount}
           mobileOpen={mobileMenuOpen}
@@ -8801,12 +8815,14 @@ export default function App() {
                   title="Retour à l'accueil B.O.C"
                   className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-blue-700 transition-colors whitespace-nowrap cursor-pointer rounded-lg px-1.5 py-1 -ml-1.5 hover:bg-slate-100"
                 >
-                  <img
-                    src="src/assets/images/boc_logo_emblem_flashy.png"
-                    alt="Logo B.O.C"
-                    referrerPolicy="no-referrer"
-                    className="lg:hidden w-5 h-5 rounded-md object-cover shrink-0"
-                  />
+                  <span className="lg:hidden w-5 h-5 rounded-md overflow-hidden bg-[#0A4AB2] shrink-0 inline-block">
+                    <img
+                      src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
+                      alt="Logo B.O.C"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </span>
                   {activeProject && (
                     <span
                       className="w-2.5 h-2.5 rounded-sm shrink-0"
@@ -8919,7 +8935,7 @@ export default function App() {
               <>
                 {activeTab === 'overview' && (
                   <OverviewView
-                    controller={controller}
+                    controller={effectiveController}
                     projects={projects}
                     selectedProjectId={selectedProjectId}
                     todos={filterByProject(todos)}
@@ -9212,7 +9228,7 @@ export default function App() {
 
               {activeTab === 'connector' && (
                 <AppsConnectorView
-                  controller={controller}
+                  controller={effectiveController}
                   isAdmin={isAdminUser}
                   allowedApps={allowedApps}
                   accessEntries={accessEntries}

@@ -2004,7 +2004,53 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Droits à accorder :
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewPerms({
+                        allowJtd: true,
+                        allowInasep: true,
+                        allowSitesnap: true,
+                        allowRemarques: true,
+                        allowSuiteprog: true,
+                        allowPlanning: true,
+                        allowTodo: true,
+                        allowCalendar: true,
+                        allowNotes: true,
+                      })
+                    }
+                    className="px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer"
+                  >
+                    Tout cocher
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewPerms({
+                        allowJtd: false,
+                        allowInasep: false,
+                        allowSitesnap: false,
+                        allowRemarques: false,
+                        allowSuiteprog: false,
+                        allowPlanning: false,
+                        allowTodo: false,
+                        allowCalendar: false,
+                        allowNotes: false,
+                      })
+                    }
+                    className="px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer"
+                  >
+                    Tout décocher
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                     Applications intégrées
@@ -2204,6 +2250,14 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                             className="px-2 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer"
                           >
                             Tout activer
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleSetAllEntryPerms(entry, false)}
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Tout décocher
                           </button>
                           <button
                             type="button"

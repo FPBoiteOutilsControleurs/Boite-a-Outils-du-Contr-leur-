@@ -227,6 +227,75 @@ export async function buildCheckCvExcelBuffer(params: {
     };
   }
 
+  // Listes de validation cliquables (1 règle propre par colonne, sans chevauchement)
+  const lastDataRow = 4 + totalSlots;
+  const colLetter = (colNum: number) => String.fromCharCode(64 + colNum);
+  const dvRegistry = (
+    ws as unknown as {
+      dataValidations: { add: (ref: string, rule: ExcelJS.DataValidation) => void };
+    }
+  ).dataValidations;
+
+  CHECK_CV_CRITERIA.forEach((crit, cIdx) => {
+    const okL = colLetter(2 + cIdx * 2);
+    const nokL = colLetter(3 + cIdx * 2);
+    dvRegistry.add(`${okL}5:${okL}${lastDataRow}`, {
+      type: 'list',
+      allowBlank: true,
+      showErrorMessage: true,
+      errorStyle: 'information',
+      errorTitle: 'Case de validation',
+      error: 'Sélectionnez ☐ (vide) ou ✓ (OK).',
+      formulae: ['"☐,✓"'],
+    });
+    dvRegistry.add(`${nokL}5:${nokL}${lastDataRow}`, {
+      type: 'list',
+      allowBlank: true,
+      showErrorMessage: true,
+      errorStyle: 'information',
+      errorTitle: 'Case de validation',
+      error: `Sélectionnez ☐ (vide) ou ✗ (${crit.nokLabel}).`,
+      formulae: ['"☐,✗"'],
+    });
+  });
+
+  // Mise en forme conditionnelle automatique lors du clic / choix dans Excel
+  ws.addConditionalFormatting({
+    ref: `B5:Q${lastDataRow}`,
+    rules: [
+      {
+        priority: 1,
+        type: 'cellIs',
+        operator: 'equal',
+        formulae: ['"✓"'],
+        style: {
+          font: { bold: true, color: { argb: 'FF047857' } },
+          fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFECFDF5' } },
+        },
+      },
+      {
+        priority: 2,
+        type: 'cellIs',
+        operator: 'equal',
+        formulae: ['"✗"'],
+        style: {
+          font: { bold: true, color: { argb: 'FFB91C1C' } },
+          fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFEF2F2' } },
+        },
+      },
+      {
+        priority: 3,
+        type: 'cellIs',
+        operator: 'equal',
+        formulae: ['"☐"'],
+        style: {
+          font: { bold: false, color: { argb: 'FF000000' } },
+          fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFFFFF' } },
+        },
+      },
+    ],
+  });
+
   // Répète les lignes d'en-tête 1 à 4 sur chaque page imprimée
   ws.pageSetup.printTitlesRow = '1:4';
 

@@ -1,44 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="B.O.C — Boîte à Outils du Contrôleur">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="B.O.C — Boîte à Outils du Contrôleur de Travaux">
   <defs>
-    <linearGradient id="boc-sky" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#052BB8" />
-      <stop offset="52%" stop-color="#1D6BFF" />
-      <stop offset="100%" stop-color="#06DFDF" />
-    </linearGradient>
-    <linearGradient id="boc-metal" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#CBD5E1" />
+    <linearGradient id="boc-cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E63DA" />
+      <stop offset="55%" stop-color="#0845A8" />
+      <stop offset="100%" stop-color="#052B70" />
     </linearGradient>
     <linearGradient id="boc-amber" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FBBF24" />
-      <stop offset="100%" stop-color="#F97316" />
-    </linearGradient>
-    <linearGradient id="boc-plate" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1E293B" />
-      <stop offset="100%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#EA580C" />
     </linearGradient>
   </defs>
-  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#boc-sky)" />
-  <circle cx="395" cy="110" r="145" fill="#38BDF8" opacity="0.24" />
+  <rect x="0" y="0" width="512" height="512" rx="108" fill="url(#boc-cobalt)" />
+  <!-- Subtle blueprint grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="2">
+    <line x1="88" y1="0" x2="88" y2="512" />
+    <line x1="424" y1="0" x2="424" y2="512" />
+    <line x1="0" y1="90" x2="512" y2="90" />
+    <line x1="0" y1="336" x2="512" y2="336" />
+  </g>
   <!-- Handle -->
-  <path d="M190 156 L204 114 L308 114 L322 156" fill="none" stroke="url(#boc-metal)" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" />
-  <rect x="220" y="99" width="72" height="30" rx="12" fill="url(#boc-amber)" />
-  <!-- Toolbox Shell -->
-  <rect x="92" y="156" width="328" height="248" rx="38" fill="url(#boc-metal)" />
-  <rect x="92" y="218" width="328" height="12" fill="url(#boc-amber)" />
+  <path
+    d="M194 146 V108 Q194 94 212 94 H300 Q318 94 318 108 V146"
+    fill="none"
+    stroke="#F8FAFC"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <rect x="218" y="82" width="76" height="24" rx="8" fill="url(#boc-amber)" />
+  <!-- Toolbox lid & body -->
+  <path d="M126 144 H386 L408 214 H104 Z" fill="#F8FAFC" />
+  <rect x="104" y="228" width="304" height="106" rx="18" fill="#F8FAFC" />
+  <!-- Hard hat silhouette on lid -->
+  <path d="M214 202 Q216 164 256 164 Q296 164 298 202 Z" fill="#0845A8" />
+  <rect x="206" y="198" width="100" height="9" rx="4.5" fill="#0845A8" />
+  <rect x="251" y="159" width="10" height="26" rx="5" fill="#F8FAFC" />
   <!-- Latches -->
-  <rect x="148" y="198" width="36" height="44" rx="10" fill="url(#boc-amber)" stroke="#FFFFFF" stroke-width="5" />
-  <rect x="328" y="198" width="36" height="44" rx="10" fill="url(#boc-amber)" stroke="#FFFFFF" stroke-width="5" />
-  <!-- Front Steel Badge -->
-  <rect x="132" y="264" width="248" height="102" rx="22" fill="url(#boc-plate)" stroke="url(#boc-amber)" stroke-width="7" />
+  <rect x="150" y="206" width="28" height="44" rx="6" fill="#0845A8" />
+  <rect x="156" y="212" width="16" height="32" rx="3" fill="#F8FAFC" />
+  <rect x="334" y="206" width="28" height="44" rx="6" fill="#0845A8" />
+  <rect x="340" y="212" width="16" height="32" rx="3" fill="#F8FAFC" />
+  <!-- Spirit level bar (horizontal + vertical vials) -->
+  <rect x="136" y="264" width="214" height="44" rx="10" fill="#0845A8" />
+  <rect x="164" y="274" width="20" height="24" rx="5" fill="#F8FAFC" />
+  <rect x="166" y="281" width="16" height="10" rx="2" fill="url(#boc-amber)" />
+  <rect x="234" y="270" width="44" height="16" rx="5" fill="#F8FAFC" />
+  <rect x="247" y="272" width="18" height="12" rx="3" fill="url(#boc-amber)" />
+  <line x1="196" y1="296" x2="328" y2="296" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+  <!-- Bold signal-orange checkmark -->
+  <path
+    d="M300 242 L348 302 L456 164"
+    fill="none"
+    stroke="#0845A8"
+    stroke-width="46"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M300 242 L348 302 L456 164"
+    fill="none"
+    stroke="url(#boc-amber)"
+    stroke-width="26"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Bold wordmark -->
   <text
     x="256"
-    y="334"
+    y="444"
     text-anchor="middle"
     font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-    font-size="66"
+    font-size="96"
     font-weight="900"
     letter-spacing="4"
     fill="#FFFFFF"
-  >B.O.C</text>
+  >B<tspan fill="#F59E0B">.</tspan>O<tspan fill="#F59E0B">.</tspan>C</text>
 </svg>

@@ -29,9 +29,9 @@ export const LoginGate: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-[#071430] via-[#0E275E] to-[#081A42] flex flex-col justify-center px-4 py-12">
       <div className="max-w-md w-full mx-auto bg-white rounded-2xl shadow-2xl border border-white/20 p-8 space-y-6">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-blue-500/30 shadow-lg shadow-blue-900/20 bg-[#052BB8] shrink-0">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden ring-1 ring-blue-700/25 shadow-lg shadow-blue-950/25 bg-[#0A4AB2] shrink-0">
             <img
-              src="src/assets/images/boc_logo_emblem_flashy.png"
+              src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
               alt="Logo B.O.C"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
@@ -78,8 +78,8 @@ export const LoginGate: React.FC = () => {
 
         <div className="pt-3 border-t border-slate-100 flex flex-col items-center gap-3">
           <PWAInstallButton />
-          <p className="text-[11px] text-slate-400 text-center">
-            Fabien Pirquin · Boîte à Outils du Contrôleur
+          <p className="text-[11px] text-slate-400 text-center font-medium">
+            B.O.C By F.Pirquin
           </p>
         </div>
       </div>

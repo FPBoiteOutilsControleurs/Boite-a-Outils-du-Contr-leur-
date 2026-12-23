@@ -5,7 +5,6 @@ import {
   Calendar,
   NotebookPen,
   CheckSquare,
-  GanttChartSquare,
   Trash2,
   Camera,
   FolderKanban,
@@ -239,7 +238,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       allowed: allowedApps.jtd,
       title: 'Mes JDT · Cartes chantiers & Journaux des travaux',
       iconSrc: 'app-icons/jdt-icon.svg',
-      btnBgClass: 'bg-[#085499] border-blue-300/60 hover:border-blue-500',
+      btnBgClass: 'bg-[#085499] border-blue-400/50 hover:border-blue-600',
       onClick: () => onNavigate('jdt'),
     },
     {
@@ -247,7 +246,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       allowed: allowedApps.inasep,
       title: 'Les Chantiers · Gestion (Project-Controler) & JDT par chantier',
       iconSrc: 'app-icons/project-controler-icon.png',
-      btnBgClass: 'bg-[#eef3f8] border-sky-200/90 hover:border-sky-400',
+      btnBgClass: 'bg-[#eef3f8] border-rose-300/80 hover:border-rose-500',
       onClick: () => onNavigate('project-controler'),
     },
     {
@@ -255,7 +254,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       allowed: allowedApps.sitesnap,
       title: 'Appli-Photo · Photos & constats de chantier',
       iconSrc: 'app-icons/appli-photo-icon-light.svg',
-      btnBgClass: 'bg-[#f4f7fb] border-slate-200 hover:border-amber-400',
+      btnBgClass: 'bg-[#f4f7fb] border-orange-300/80 hover:border-orange-500',
       onClick: () => onOpenLiveApp('sitesnap'),
     },
     {
@@ -263,7 +262,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       allowed: allowedApps.remarques,
       title: 'Remarques de chantier · Suivi, photos & levées',
       iconSrc: 'src/assets/images/remarques_app_icon_1797836897807.jpg',
-      btnBgClass: 'bg-[#087f7c] border-teal-300/70 hover:border-teal-500',
+      btnBgClass: 'bg-[#087f7c] border-teal-400/60 hover:border-teal-600',
       imgClassName: 'w-full h-full object-cover scale-[1.34] group-hover:scale-[1.40] transition-transform duration-200',
       onClick: () => onNavigate('remarques'),
     },
@@ -291,18 +290,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               Boîte à Outils du Contrôleur · {controller.displayName}
             </p>
           </div>
-          {allowedApps.planning && (
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigate('planning')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap shrink-0"
-              >
-                <GanttChartSquare className="w-4 h-4" />
-                <span>Voir le planning Gantt</span>
-              </button>
-            </div>
-          )}
         </div>
 
         {visibleHubIcons.length > 0 && (
@@ -383,10 +370,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         return (
           <section className={`grid ${gridCols} gap-5`}>
             {allowedApps.todo && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-4 bg-gradient-to-r from-indigo-50/80 via-blue-50/40 to-white">
-            <div className="flex items-center gap-2">
-              <CheckSquare className="w-4 h-4 text-blue-700" />
+        <div className="bg-white border border-indigo-200/80 border-t-[3px] border-t-indigo-600 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-indigo-100/90 flex items-center justify-between gap-4 bg-gradient-to-r from-indigo-50/90 via-indigo-50/35 to-white">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-lg bg-indigo-100/90 border border-indigo-200/80 flex items-center justify-center shrink-0">
+                <CheckSquare className="w-4 h-4 text-indigo-700" />
+              </span>
               <h2 className="text-sm font-semibold text-slate-900">
                 To-Do · À traiter ({openTodos.length})
               </h2>
@@ -394,7 +383,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('todo')}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+              className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 whitespace-nowrap"
             >
               Ouvrir
             </button>
@@ -443,10 +432,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             )}
 
             {allowedApps.notes && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-4 bg-gradient-to-r from-amber-50/90 via-yellow-50/50 to-white">
-            <div className="flex items-center gap-2">
-              <NotebookPen className="w-4 h-4 text-amber-700" />
+        <div className="bg-white border border-yellow-200/90 border-t-[3px] border-t-yellow-500 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-yellow-100/90 flex items-center justify-between gap-4 bg-gradient-to-r from-yellow-50/95 via-yellow-50/35 to-white">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-lg bg-yellow-100/90 border border-yellow-300/70 flex items-center justify-center shrink-0">
+                <NotebookPen className="w-4 h-4 text-yellow-700" />
+              </span>
               <h2 className="text-sm font-semibold text-slate-900">
                 Post-it & Notes ({notebooks.length})
               </h2>
@@ -454,7 +445,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('notes')}
-              className="text-xs font-medium text-amber-700 hover:text-amber-800 whitespace-nowrap"
+              className="text-xs font-semibold text-yellow-700 hover:text-yellow-900 whitespace-nowrap"
             >
               Ouvrir
             </button>
@@ -495,10 +486,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             )}
 
             {allowedApps.calendar && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-4 bg-gradient-to-r from-emerald-50/85 via-teal-50/40 to-white">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-emerald-700" />
+        <div className="bg-white border border-purple-200/80 border-t-[3px] border-t-purple-600 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-purple-100/90 flex items-center justify-between gap-4 bg-gradient-to-r from-purple-50/90 via-purple-50/35 to-white">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-lg bg-purple-100/90 border border-purple-200/80 flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4 text-purple-700" />
+              </span>
               <h2 className="text-sm font-semibold text-slate-900">
                 Calendrier · Prochains rendez-vous
               </h2>
@@ -506,7 +499,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('calendar')}
-              className="text-xs font-medium text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
+              className="text-xs font-semibold text-purple-700 hover:text-purple-900 whitespace-nowrap"
             >
               Ouvrir
             </button>
@@ -517,12 +510,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               return (
                 <div
                   key={ev.id}
-                  className={`px-5 py-3 space-y-1 ${isOngoing ? 'bg-emerald-50/55' : ''}`}
+                  className={`px-5 py-3 space-y-1 ${isOngoing ? 'bg-purple-50/60' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {isOngoing && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-purple-700 text-white text-[10px] font-bold shrink-0">
                           En cours
                         </span>
                       )}
@@ -563,10 +556,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             )}
 
             {allowedApps.remarques && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3 bg-gradient-to-r from-teal-50/85 via-cyan-50/40 to-white">
-            <div className="flex items-center gap-2 min-w-0">
-              <MessageSquareWarning className="w-4 h-4 text-teal-700 shrink-0" />
+        <div className="bg-white border border-teal-200/80 border-t-[3px] border-t-teal-600 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-teal-100/90 flex items-center justify-between gap-3 bg-gradient-to-r from-teal-50/90 via-teal-50/35 to-white">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-teal-100/90 border border-teal-200/80 flex items-center justify-center shrink-0">
+                <MessageSquareWarning className="w-4 h-4 text-teal-700" />
+              </span>
               <h2 className="text-sm font-semibold text-slate-900 truncate">
                 Remarques ({openRemarksCount})
               </h2>
@@ -574,7 +569,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('remarques')}
-              className="text-xs font-medium text-teal-700 hover:text-teal-900 whitespace-nowrap cursor-pointer"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-900 whitespace-nowrap cursor-pointer"
             >
               Ouvrir
             </button>
@@ -674,9 +669,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         );
       })()}
 
-      <section className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200/80 bg-gradient-to-r from-slate-50 via-blue-50/35 to-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
+      <section className="bg-white border border-rose-200/80 border-t-[3px] border-t-rose-600 rounded-2xl shadow-xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-rose-100/90 bg-gradient-to-r from-rose-50/85 via-slate-50/40 to-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-rose-100/90 border border-rose-200/80 flex items-center justify-center shrink-0">
+              <FolderKanban className="w-4 h-4 text-rose-700" />
+            </span>
             <h2 className="text-base font-bold text-slate-900">
               Chantiers actifs
             </h2>

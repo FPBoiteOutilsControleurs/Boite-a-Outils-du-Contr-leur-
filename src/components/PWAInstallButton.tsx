@@ -59,12 +59,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           >
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2.5">
-                <img
-                  src="pwa-192x192.png"
-                  alt="Icône B.O.C"
-                  referrerPolicy="no-referrer"
-                  className="w-8 h-8 rounded-lg border border-slate-200"
-                />
+                <span className="w-8 h-8 rounded-lg border border-blue-200 overflow-hidden bg-[#0A4AB2] shrink-0">
+                  <img
+                    src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
+                    alt="Icône B.O.C"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </span>
                 <h3 className="text-sm font-bold text-slate-900">
                   Installer B.O.C sur votre appareil
                 </h3>
