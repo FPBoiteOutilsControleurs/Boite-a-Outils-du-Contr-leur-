@@ -4393,6 +4393,7 @@ export default function App() {
           : {}),
         updatedAt: serverTimestamp(),
       };
+      let compatTried = false;
       try {
         await updateDoc(updateDocRef, updateFields);
       } catch (primaryErr) {
@@ -4410,35 +4411,41 @@ export default function App() {
           const freshOuv = Array.isArray(freshData?.ouvriersList)
             ? (freshData!.ouvriersList as JdtOuvrierRow[])
             : [];
-          const needDropOuv =
-            cleanPatchOuvriers.length >= 2 || freshOuv.length >= 2;
-          const needDropAtmo =
-            cleanPatchAtmo.length >= 2 || freshAtmo.length >= 2;
-          if (needDropOuv || needDropAtmo) {
+          const hasAnyOuv =
+            'ouvriersList' in updateFields || freshOuv.length > 0;
+          const hasAnyAtmo =
+            'etatAtmo' in updateFields || freshAtmo.length > 0;
+          if (hasAnyOuv || hasAnyAtmo) {
             compatTried = true;
             const compatFields: Record<string, unknown> = { ...updateFields };
-            if (needDropOuv) {
-              const fb = serializeOuvriersSummaryFallback(
-                cleanPatchOuvriers.length > 0 ? cleanPatchOuvriers : freshOuv
-              );
-              compatFields.ouvriersCount = fb.ouvriersCount;
-              compatFields.ouvriersSummary = fb.ouvriersSummary;
+            if (hasAnyOuv) {
+              const rowsToKeep =
+                cleanPatchOuvriers.length > 0 ? cleanPatchOuvriers : freshOuv;
+              if (rowsToKeep.length > 0) {
+                const fb = serializeOuvriersSummaryFallback(rowsToKeep);
+                compatFields.ouvriersCount = fb.ouvriersCount;
+                compatFields.ouvriersSummary = fb.ouvriersSummary;
+              }
               if (freshOuv.length > 0) {
                 compatFields.ouvriersList = deleteField();
               } else {
                 delete compatFields.ouvriersList;
               }
             }
-            if (needDropAtmo) {
-              compatFields.meteo = mergeAtmoIntoMeteo(
-                String(
-                  updateFields.meteo ??
-                    freshData?.meteo ??
-                    existing?.meteo ??
-                    ''
-                ),
-                cleanPatchAtmo.length > 0 ? cleanPatchAtmo : freshAtmo
-              );
+            if (hasAnyAtmo) {
+              const tagsToKeep =
+                cleanPatchAtmo.length > 0 ? cleanPatchAtmo : freshAtmo;
+              if (tagsToKeep.length > 0) {
+                compatFields.meteo = mergeAtmoIntoMeteo(
+                  String(
+                    updateFields.meteo ??
+                      freshData?.meteo ??
+                      existing?.meteo ??
+                      ''
+                  ),
+                  tagsToKeep
+                );
+              }
               if (freshAtmo.length > 0) {
                 compatFields.etatAtmo = deleteField();
               } else {
@@ -4523,8 +4530,16 @@ export default function App() {
                 rawData[k] !== undefined
             )
           : [];
+        const diffKeys = rawData
+          ? Object.keys(patch).filter((k) => {
+              if (k === 'id' || k === 'updatedAt' || k === 'createdAt') return false;
+              const pv = (patch as Record<string, unknown>)[k];
+              const rv = rawData[k];
+              return JSON.stringify(pv ?? null) !== JSON.stringify(rv ?? null);
+            })
+          : [];
         const baseMsg = error instanceof Error ? error.message : String(error);
-        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},pAtmo=${cleanPatchAtmo.length},pOuv=${cleanPatchOuvriers.length},exSig=[${exSigKeys.join(',')}],compat=${compatTried},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
+        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],diff=[${diffKeys.slice(0, 12).join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},pAtmo=${cleanPatchAtmo.length},pOuv=${cleanPatchOuvriers.length},exSig=[${exSigKeys.join(',')}],exStatus=${String(rawData?.status ?? '')},pStatus=${String(patch.status ?? '')},exPrio=${String(rawData?.prioritySource ?? '')},compat=${compatTried},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
         enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
       } catch {
         // fallback to original error
