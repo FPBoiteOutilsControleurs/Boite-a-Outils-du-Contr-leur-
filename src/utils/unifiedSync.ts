@@ -108,10 +108,15 @@ const PC_HEADER_MARKERS = [
   '(Arrêt de chantier — Feuille de délai Project-Controler)',
 ];
 
+const INTEMPERIE_HEADER_RE = /^intemp[eé]rie(?:\s*:\s*.*)?$/i;
+
 export const isPriorityHeaderLine = (line: string): boolean => {
   const trimmed = String(line || '').trim();
   if (!trimmed) return false;
-  return PC_HEADER_MARKERS.some((marker) => trimmed.includes(marker));
+  return (
+    PC_HEADER_MARKERS.some((marker) => trimmed.includes(marker)) ||
+    INTEMPERIE_HEADER_RE.test(trimmed)
+  );
 };
 
 export const stripPriorityHeaderLine = (existingText: string): string => {
@@ -179,16 +184,39 @@ export function computeProjectDelaySummary(
       SPECIAL_PRECEDENCE[specialType] >=
         SPECIAL_PRECEDENCE[existingJdt.specialType]
     ) {
-      const detailLine = [motif, observation].filter(Boolean).join(' — ');
+      const normSimple = (s: string) =>
+        s
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      const cleanedParts = [motif, observation]
+        .map((part) => String(part || '').trim())
+        .filter((part) => {
+          if (!part) return false;
+          if (specialType === 'intemperie') {
+            const np = normSimple(part);
+            if (
+              np === 'intemperie' ||
+              np === 'intemperie (feuille de delai)' ||
+              np === 'intemperie (feuille de delai project-controler)' ||
+              np === 'intemperie (arret chantier)'
+            ) {
+              return false;
+            }
+          }
+          return true;
+        });
+      const detailLine = cleanedParts.join(' — ');
       const travauxText =
         specialType === 'statage'
           ? `Chantier staté (Arrêt de chantier — Feuille de délai Project-Controler)${
               detailLine ? ` : ${detailLine}` : ''
             }`
           : specialType === 'intemperie'
-          ? `Intempérie (Feuille de délai Project-Controler)${
-              detailLine ? ` : ${detailLine}` : ''
-            }`
+          ? detailLine
+            ? `Intempérie : ${detailLine}`
+            : 'Intempérie'
           : specialType === 'conge'
           ? `Congé Entreprise / JC (Feuille de délai Project-Controler)${
               detailLine ? ` : ${detailLine}` : ''
@@ -207,8 +235,10 @@ export function computeProjectDelaySummary(
           label,
           travauxText: travauxText.slice(0, 5000),
           evenementsText: (
-            detailLine ||
-            `Synchronisé automatiquement en priorité depuis la feuille de délai (${project.code}).`
+            specialType === 'intemperie'
+              ? detailLine || 'Intempérie'
+              : detailLine ||
+                `Synchronisé automatiquement en priorité depuis la feuille de délai (${project.code}).`
           ).slice(0, 2000),
         });
       }
@@ -738,7 +768,7 @@ export async function reconcileProjectPriorityCascade(params: {
           tempApresMidi: '',
           meteo:
             desired.specialType === 'intemperie'
-              ? 'Intempérie (arrêt chantier)'
+              ? 'Intempérie'
               : desired.specialType === 'statage'
               ? 'Chantier staté'
               : desired.specialType === 'conge'

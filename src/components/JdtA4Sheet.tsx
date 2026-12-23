@@ -16,6 +16,28 @@ const cleanLines = (raw: string | undefined): string[] =>
     .map((x) => x.trim())
     .filter(Boolean);
 
+const normalizeLegacyIntemperieLine = (line: string): string => {
+  const m = /^intemp[eé]rie\s*\(feuille de d[eé]lai project-controler\)(?:\s*:\s*(.*))?$/i.exec(
+    line.trim()
+  );
+  if (!m) return line;
+  const rest = (m[1] || '').trim();
+  const norm = rest
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (
+    !rest ||
+    norm === 'intemperie' ||
+    norm === 'intemperie (feuille de delai)' ||
+    norm === 'intemperie (feuille de delai project-controler)' ||
+    norm === 'intemperie (arret chantier)'
+  ) {
+    return 'Intempérie';
+  }
+  return `Intempérie : ${rest}`;
+};
+
 const splitQtyText = (line: string): { qty: string; text: string } => {
   const m = /^\s*(\d+(?:[.,]\d+)?)\s*[x×]?\s+(.+)$/i.exec(line);
   return m ? { qty: m[1], text: m[2].trim() } : { qty: '', text: line };
@@ -79,7 +101,7 @@ export const JdtA4Sheet: React.FC<JdtA4SheetProps> = ({
   className = '',
 }) => {
   const { rows: workerRows, total: workerTotal } = groupWorkersForA4(entry);
-  const travauxLines = cleanLines(entry.travaux);
+  const travauxLines = cleanLines(entry.travaux).map(normalizeLegacyIntemperieLine);
   const materielRows = cleanLines(entry.materiel).map(splitQtyText);
   const materiauxLines = cleanLines(entry.materiaux);
   const essaisLines = cleanLines(entry.essais);

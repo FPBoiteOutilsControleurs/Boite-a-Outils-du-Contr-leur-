@@ -3899,9 +3899,9 @@ export default function App() {
       const existingSnap = await getDoc(docRef);
       const baseFields = {
         date: safeDateStr(entry.date, toLocalIso(new Date())),
-        periodStart: /^\d{4}-\d{2}-\d{2}$/.test(entry.periodStart || '')
-          ? entry.periodStart || ''
-          : '',
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(entry.periodStart || '')
+          ? { periodStart: entry.periodStart || '' }
+          : {}),
         periodEnd: /^\d{4}-\d{2}-\d{2}$/.test(entry.periodEnd || '')
           ? entry.periodEnd || ''
           : '',
@@ -3941,14 +3941,21 @@ export default function App() {
         status: safeStatus,
         sigEntrepreneur: sliceCodepoints(entry.sigEntrepreneur, 120),
         sigSurveillant: sliceCodepoints(entry.sigSurveillant, 120),
-        signedControleurAt: sliceCodepoints(entry.signedControleurAt, 40),
-        signedControleurName: sliceCodepoints(entry.signedControleurName, 120),
-        signedControleurHash: sliceCodepoints(entry.signedControleurHash, 128),
-        ...(entry.signedControleurMethod
+        ...(entry.signedControleurAt
+          ? { signedControleurAt: sliceCodepoints(entry.signedControleurAt, 40) }
+          : {}),
+        ...(entry.signedControleurName
+          ? { signedControleurName: sliceCodepoints(entry.signedControleurName, 120) }
+          : {}),
+        ...(entry.signedControleurHash
+          ? { signedControleurHash: sliceCodepoints(entry.signedControleurHash, 128) }
+          : {}),
+        ...(entry.signedControleurMethod &&
+        normalizeJdtSigMethod(entry.signedControleurMethod)
           ? { signedControleurMethod: normalizeJdtSigMethod(entry.signedControleurMethod) }
           : {}),
-        ...(typeof entry.signedControleurEidVerified === 'boolean'
-          ? { signedControleurEidVerified: entry.signedControleurEidVerified }
+        ...(entry.signedControleurEidVerified === true
+          ? { signedControleurEidVerified: true }
           : {}),
         ...(entry.signedControleurCertSubject
           ? { signedControleurCertSubject: sliceCodepoints(entry.signedControleurCertSubject, 160) }
@@ -3968,14 +3975,21 @@ export default function App() {
         ...(entry.signedControleurPdfSha256
           ? { signedControleurPdfSha256: sliceCodepoints(entry.signedControleurPdfSha256, 64) }
           : {}),
-        signedLecteurAt: sliceCodepoints(entry.signedLecteurAt, 40),
-        signedLecteurName: sliceCodepoints(entry.signedLecteurName, 120),
-        signedLecteurHash: sliceCodepoints(entry.signedLecteurHash, 128),
-        ...(entry.signedLecteurMethod
+        ...(entry.signedLecteurAt
+          ? { signedLecteurAt: sliceCodepoints(entry.signedLecteurAt, 40) }
+          : {}),
+        ...(entry.signedLecteurName
+          ? { signedLecteurName: sliceCodepoints(entry.signedLecteurName, 120) }
+          : {}),
+        ...(entry.signedLecteurHash
+          ? { signedLecteurHash: sliceCodepoints(entry.signedLecteurHash, 128) }
+          : {}),
+        ...(entry.signedLecteurMethod &&
+        normalizeJdtSigMethod(entry.signedLecteurMethod)
           ? { signedLecteurMethod: normalizeJdtSigMethod(entry.signedLecteurMethod) }
           : {}),
-        ...(typeof entry.signedLecteurEidVerified === 'boolean'
-          ? { signedLecteurEidVerified: entry.signedLecteurEidVerified }
+        ...(entry.signedLecteurEidVerified === true
+          ? { signedLecteurEidVerified: true }
           : {}),
         ...(entry.signedLecteurCertSubject
           ? { signedLecteurCertSubject: sliceCodepoints(entry.signedLecteurCertSubject, 160) }
@@ -4071,7 +4085,9 @@ export default function App() {
         ...(patch.date !== undefined && !priorityTarget
           ? { date: safeDateStr(patch.date, toLocalIso(new Date())) }
           : {}),
-        ...(patch.periodStart !== undefined
+        ...(patch.periodStart !== undefined &&
+        (/^\d{4}-\d{2}-\d{2}$/.test(patch.periodStart || '') ||
+          Boolean(existing?.periodStart))
           ? {
               periodStart: /^\d{4}-\d{2}-\d{2}$/.test(patch.periodStart || '')
                 ? patch.periodStart || ''
@@ -4192,67 +4208,92 @@ export default function App() {
         ...(patch.sigSurveillant !== undefined
           ? { sigSurveillant: sliceCodepoints(patch.sigSurveillant, 120) }
           : {}),
-        ...(patch.signedControleurAt !== undefined
+        ...(patch.signedControleurAt !== undefined &&
+        (patch.signedControleurAt || existing?.signedControleurAt)
           ? { signedControleurAt: sliceCodepoints(patch.signedControleurAt, 40) }
           : {}),
-        ...(patch.signedControleurName !== undefined
+        ...(patch.signedControleurName !== undefined &&
+        (patch.signedControleurName || existing?.signedControleurName)
           ? { signedControleurName: sliceCodepoints(patch.signedControleurName, 120) }
           : {}),
-        ...(patch.signedControleurHash !== undefined
+        ...(patch.signedControleurHash !== undefined &&
+        (patch.signedControleurHash || existing?.signedControleurHash)
           ? { signedControleurHash: sliceCodepoints(patch.signedControleurHash, 128) }
           : {}),
-        ...(patch.signedControleurMethod !== undefined
+        ...(patch.signedControleurMethod !== undefined &&
+        (normalizeJdtSigMethod(patch.signedControleurMethod) ||
+          existing?.signedControleurMethod)
           ? { signedControleurMethod: normalizeJdtSigMethod(patch.signedControleurMethod) }
           : {}),
-        ...(patch.signedControleurEidVerified !== undefined
+        ...(patch.signedControleurEidVerified !== undefined &&
+        (Boolean(patch.signedControleurEidVerified) ||
+          Boolean(existing?.signedControleurEidVerified))
           ? { signedControleurEidVerified: Boolean(patch.signedControleurEidVerified) }
           : {}),
-        ...(patch.signedControleurCertSubject !== undefined
+        ...(patch.signedControleurCertSubject !== undefined &&
+        (patch.signedControleurCertSubject || existing?.signedControleurCertSubject)
           ? { signedControleurCertSubject: sliceCodepoints(patch.signedControleurCertSubject, 160) }
           : {}),
-        ...(patch.signedControleurCertIssuer !== undefined
+        ...(patch.signedControleurCertIssuer !== undefined &&
+        (patch.signedControleurCertIssuer || existing?.signedControleurCertIssuer)
           ? { signedControleurCertIssuer: sliceCodepoints(patch.signedControleurCertIssuer, 160) }
           : {}),
-        ...(patch.signedControleurCertSerial !== undefined
+        ...(patch.signedControleurCertSerial !== undefined &&
+        (patch.signedControleurCertSerial || existing?.signedControleurCertSerial)
           ? { signedControleurCertSerial: sliceCodepoints(patch.signedControleurCertSerial, 80) }
           : {}),
-        ...(patch.signedControleurCertThumbprint !== undefined
+        ...(patch.signedControleurCertThumbprint !== undefined &&
+        (patch.signedControleurCertThumbprint || existing?.signedControleurCertThumbprint)
           ? { signedControleurCertThumbprint: sliceCodepoints(patch.signedControleurCertThumbprint, 64) }
           : {}),
-        ...(patch.signedControleurCertValidTo !== undefined
+        ...(patch.signedControleurCertValidTo !== undefined &&
+        (patch.signedControleurCertValidTo || existing?.signedControleurCertValidTo)
           ? { signedControleurCertValidTo: sliceCodepoints(patch.signedControleurCertValidTo, 40) }
           : {}),
-        ...(patch.signedControleurPdfSha256 !== undefined
+        ...(patch.signedControleurPdfSha256 !== undefined &&
+        (patch.signedControleurPdfSha256 || existing?.signedControleurPdfSha256)
           ? { signedControleurPdfSha256: sliceCodepoints(patch.signedControleurPdfSha256, 64) }
           : {}),
-        ...(patch.signedLecteurAt !== undefined
+        ...(patch.signedLecteurAt !== undefined &&
+        (patch.signedLecteurAt || existing?.signedLecteurAt)
           ? { signedLecteurAt: sliceCodepoints(patch.signedLecteurAt, 40) }
           : {}),
-        ...(patch.signedLecteurName !== undefined
+        ...(patch.signedLecteurName !== undefined &&
+        (patch.signedLecteurName || existing?.signedLecteurName)
           ? { signedLecteurName: sliceCodepoints(patch.signedLecteurName, 120) }
           : {}),
-        ...(patch.signedLecteurHash !== undefined
+        ...(patch.signedLecteurHash !== undefined &&
+        (patch.signedLecteurHash || existing?.signedLecteurHash)
           ? { signedLecteurHash: sliceCodepoints(patch.signedLecteurHash, 128) }
           : {}),
-        ...(patch.signedLecteurMethod !== undefined
+        ...(patch.signedLecteurMethod !== undefined &&
+        (normalizeJdtSigMethod(patch.signedLecteurMethod) ||
+          existing?.signedLecteurMethod)
           ? { signedLecteurMethod: normalizeJdtSigMethod(patch.signedLecteurMethod) }
           : {}),
-        ...(patch.signedLecteurEidVerified !== undefined
+        ...(patch.signedLecteurEidVerified !== undefined &&
+        (Boolean(patch.signedLecteurEidVerified) ||
+          Boolean(existing?.signedLecteurEidVerified))
           ? { signedLecteurEidVerified: Boolean(patch.signedLecteurEidVerified) }
           : {}),
-        ...(patch.signedLecteurCertSubject !== undefined
+        ...(patch.signedLecteurCertSubject !== undefined &&
+        (patch.signedLecteurCertSubject || existing?.signedLecteurCertSubject)
           ? { signedLecteurCertSubject: sliceCodepoints(patch.signedLecteurCertSubject, 160) }
           : {}),
-        ...(patch.signedLecteurCertIssuer !== undefined
+        ...(patch.signedLecteurCertIssuer !== undefined &&
+        (patch.signedLecteurCertIssuer || existing?.signedLecteurCertIssuer)
           ? { signedLecteurCertIssuer: sliceCodepoints(patch.signedLecteurCertIssuer, 160) }
           : {}),
-        ...(patch.signedLecteurCertSerial !== undefined
+        ...(patch.signedLecteurCertSerial !== undefined &&
+        (patch.signedLecteurCertSerial || existing?.signedLecteurCertSerial)
           ? { signedLecteurCertSerial: sliceCodepoints(patch.signedLecteurCertSerial, 80) }
           : {}),
-        ...(patch.signedLecteurCertThumbprint !== undefined
+        ...(patch.signedLecteurCertThumbprint !== undefined &&
+        (patch.signedLecteurCertThumbprint || existing?.signedLecteurCertThumbprint)
           ? { signedLecteurCertThumbprint: sliceCodepoints(patch.signedLecteurCertThumbprint, 64) }
           : {}),
-        ...(patch.signedLecteurCertValidTo !== undefined
+        ...(patch.signedLecteurCertValidTo !== undefined &&
+        (patch.signedLecteurCertValidTo || existing?.signedLecteurCertValidTo)
           ? { signedLecteurCertValidTo: sliceCodepoints(patch.signedLecteurCertValidTo, 40) }
           : {}),
         updatedAt: serverTimestamp(),
