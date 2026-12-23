@@ -91,6 +91,7 @@ interface AppsConnectorViewProps {
     allowInasep: boolean;
     allowSitesnap: boolean;
     allowRemarques?: boolean;
+    allowSuiteprog?: boolean;
     allowPlanning?: boolean;
     allowTodo?: boolean;
     allowCalendar?: boolean;
@@ -139,6 +140,7 @@ type PermissionToggleKey =
   | 'allowInasep'
   | 'allowSitesnap'
   | 'allowRemarques'
+  | 'allowSuiteprog'
   | 'allowPlanning'
   | 'allowTodo'
   | 'allowCalendar'
@@ -149,6 +151,7 @@ const APP_PERMISSION_ITEMS: { key: PermissionToggleKey; label: string; group: 'a
   { key: 'allowInasep', label: 'Project-Controler', group: 'app' },
   { key: 'allowSitesnap', label: 'Appli-Photo', group: 'app' },
   { key: 'allowRemarques', label: 'Remarques', group: 'app' },
+  { key: 'allowSuiteprog', label: 'SuiteporG', group: 'app' },
   { key: 'allowPlanning', label: 'Planning (Gantt)', group: 'tool' },
   { key: 'allowTodo', label: 'To-Do Liste', group: 'tool' },
   { key: 'allowCalendar', label: 'Calendrier', group: 'tool' },
@@ -259,11 +262,14 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
     allowInasep: true,
     allowSitesnap: true,
     allowRemarques: true,
+    allowSuiteprog: true,
     allowPlanning: true,
     allowTodo: true,
     allowCalendar: true,
     allowNotes: true,
   });
+  const [editingAccessEmail, setEditingAccessEmail] = useState<string | null>(null);
+  const [editingAccessName, setEditingAccessName] = useState('');
   const [savingAccess, setSavingAccess] = useState(false);
   const [busyAccessEmail, setBusyAccessEmail] = useState<string | null>(null);
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState<string | null>(null);
@@ -292,6 +298,8 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
   const [cgCopied, setCgCopied] = useState(false);
   const [cgEditingGrantId, setCgEditingGrantId] = useState<string | null>(null);
   const [cgEditingDate, setCgEditingDate] = useState('');
+  const [cgEditingRemarks, setCgEditingRemarks] = useState(false);
+  const [cgEditingJdtRole, setCgEditingJdtRole] = useState<ConductorJdtRole>('none');
   const [cgSavingEditId, setCgSavingEditId] = useState<string | null>(null);
   const archivedProjectSet = useMemo(
     () => new Set(archivedProjectIds),
@@ -477,14 +485,18 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
           },
         ]
       : []),
-    {
-      id: 'suiteporg',
-      name: 'SuiteporG',
-      iconSrc: 'assets/aistudio/image_b6853feb.png',
-      statusText: 'Actif',
-      isActive: true,
-      imgClassName: 'w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-1 shrink-0',
-    },
+    ...(allowedApps.suiteprog
+      ? [
+          {
+            id: 'suiteporg',
+            name: 'SuiteporG',
+            iconSrc: 'assets/aistudio/image_b6853feb.png',
+            statusText: 'Actif',
+            isActive: true,
+            imgClassName: 'w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-1 shrink-0',
+          },
+        ]
+      : []),
   ];
 
   const handleRestoreFileChange = async (
@@ -514,6 +526,9 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
   };
 
   const getEntryPermValue = (entry: AccessControlEntry, key: PermissionToggleKey): boolean => {
+    if (key === 'allowSuiteprog') {
+      return entry.allowSuiteprog !== false;
+    }
     if (entry.isRootAdmin || isRootAdminEmail(entry.email)) return true;
     switch (key) {
       case 'allowJtd':
@@ -533,6 +548,28 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
       case 'allowNotes':
         return entry.allowNotes !== false;
     }
+  };
+
+  const existingNewEmailEntry = useMemo(() => {
+    const normalized = normalizeAccessEmail(newAccessEmail);
+    if (!normalized) return null;
+    return accessEntries.find((e) => normalizeAccessEmail(e.email) === normalized) ?? null;
+  }, [accessEntries, newAccessEmail]);
+
+  const handleLoadEntryIntoForm = (entry: AccessControlEntry) => {
+    setNewAccessEmail(entry.email);
+    setNewAccessName(entry.displayName);
+    setNewPerms({
+      allowJtd: getEntryPermValue(entry, 'allowJtd'),
+      allowInasep: getEntryPermValue(entry, 'allowInasep'),
+      allowSitesnap: getEntryPermValue(entry, 'allowSitesnap'),
+      allowRemarques: getEntryPermValue(entry, 'allowRemarques'),
+      allowSuiteprog: getEntryPermValue(entry, 'allowSuiteprog'),
+      allowPlanning: getEntryPermValue(entry, 'allowPlanning'),
+      allowTodo: getEntryPermValue(entry, 'allowTodo'),
+      allowCalendar: getEntryPermValue(entry, 'allowCalendar'),
+      allowNotes: getEntryPermValue(entry, 'allowNotes'),
+    });
   };
 
   const handleAddAccessSubmit = async (e: React.FormEvent) => {
@@ -565,6 +602,7 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
         allowInasep: true,
         allowSitesnap: true,
         allowRemarques: true,
+        allowSuiteprog: true,
         allowPlanning: true,
         allowTodo: true,
         allowCalendar: true,
@@ -589,24 +627,29 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
 
   const handleToggleAccessField = async (
     entry: AccessControlEntry,
-    patch: Partial<Pick<AccessControlEntry, 'enabled' | 'role' | PermissionToggleKey>>
+    patch: Partial<Pick<AccessControlEntry, 'displayName' | 'enabled' | 'role' | PermissionToggleKey>>
   ) => {
     setAccessFeedback(null);
     setBusyAccessEmail(entry.email);
     try {
       await onUpsertAccessEntry({
         email: entry.email,
-        displayName: entry.displayName,
+        displayName: (patch.displayName ?? entry.displayName).trim() || entry.email,
         role: patch.role ?? entry.role,
         enabled: patch.enabled ?? entry.enabled,
         allowJtd: patch.allowJtd ?? getEntryPermValue(entry, 'allowJtd'),
         allowInasep: patch.allowInasep ?? getEntryPermValue(entry, 'allowInasep'),
         allowSitesnap: patch.allowSitesnap ?? getEntryPermValue(entry, 'allowSitesnap'),
         allowRemarques: patch.allowRemarques ?? getEntryPermValue(entry, 'allowRemarques'),
+        allowSuiteprog: patch.allowSuiteprog ?? getEntryPermValue(entry, 'allowSuiteprog'),
         allowPlanning: patch.allowPlanning ?? getEntryPermValue(entry, 'allowPlanning'),
         allowTodo: patch.allowTodo ?? getEntryPermValue(entry, 'allowTodo'),
         allowCalendar: patch.allowCalendar ?? getEntryPermValue(entry, 'allowCalendar'),
         allowNotes: patch.allowNotes ?? getEntryPermValue(entry, 'allowNotes'),
+      });
+      setAccessFeedback({
+        ok: true,
+        message: `Droits mis à jour pour ${entry.email}.`,
       });
     } catch (err) {
       setAccessFeedback({
@@ -619,6 +662,27 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
     } finally {
       setBusyAccessEmail(null);
     }
+  };
+
+  const handleSaveAccessName = async (entry: AccessControlEntry) => {
+    const clean = editingAccessName.trim().slice(0, 120);
+    if (!clean) return;
+    await handleToggleAccessField(entry, { displayName: clean });
+    setEditingAccessEmail(null);
+  };
+
+  const handleSetAllEntryPerms = async (entry: AccessControlEntry, enabledAll: boolean) => {
+    await handleToggleAccessField(entry, {
+      allowJtd: enabledAll,
+      allowInasep: enabledAll,
+      allowSitesnap: enabledAll,
+      allowRemarques: enabledAll,
+      allowSuiteprog: enabledAll,
+      allowPlanning: enabledAll,
+      allowTodo: enabledAll,
+      allowCalendar: enabledAll,
+      allowNotes: enabledAll,
+    });
   };
 
   const handleConfirmDeleteAccess = async (email: string) => {
@@ -706,32 +770,53 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
     }
   };
 
-  const handleSaveEditedGrantDate = async (grant: ConductorGrant) => {
+  const openConductorEditor = (grant: ConductorGrant) => {
+    setCgEditingGrantId(grant.id);
+    setCgEditingDate(msToIsoDate(grant.expiresAtMs) || addYearsIso(3));
+    setCgEditingRemarks(Boolean(grant.allowRemarks));
+    setCgEditingJdtRole(
+      grant.allowJdt ? (grant.jdtRole ?? 'controleur') : 'none'
+    );
+  };
+
+  const handleSaveEditedGrant = async (grant: ConductorGrant) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cgEditingDate)) {
       setCgFeedback({ ok: false, message: 'Veuillez choisir une date de validité valide.' });
+      return;
+    }
+    const finalRemarks = canGrantRemarks ? cgEditingRemarks : Boolean(grant.allowRemarks);
+    const finalJdtRole: ConductorJdtRole = canGrantJdt
+      ? cgEditingJdtRole
+      : (grant.allowJdt ? (grant.jdtRole ?? 'controleur') : 'none');
+    const finalAllowJdt = finalJdtRole !== 'none';
+    if (!finalRemarks && !finalAllowJdt) {
+      setCgFeedback({
+        ok: false,
+        message: 'Activez au moins un accès (Remarques ou un rôle JDT).',
+      });
       return;
     }
     setCgFeedback(null);
     setCgSavingEditId(grant.id);
     try {
-      if (onUpdateConductorGrantExpiry) {
-        await onUpdateConductorGrantExpiry(grant, cgEditingDate);
-      } else if (onSaveConductorGrant) {
+      if (onSaveConductorGrant) {
         await onSaveConductorGrant({
           projectId: grant.projectId,
           conductorEmail: grant.conductorEmail,
           conductorName: grant.conductorName,
-          allowRemarks: grant.allowRemarks,
-          allowJdt: grant.allowJdt,
-          jdtRole: grant.jdtRole ?? (grant.allowJdt ? 'controleur' : 'none'),
+          allowRemarks: finalRemarks,
+          allowJdt: finalAllowJdt,
+          jdtRole: finalJdtRole,
           enabled: grant.enabled,
           expiresDate: cgEditingDate,
         });
+      } else if (onUpdateConductorGrantExpiry) {
+        await onUpdateConductorGrantExpiry(grant, cgEditingDate);
       }
       setCgEditingGrantId(null);
       setCgFeedback({
         ok: true,
-        message: `Date de validité mise à jour au ${formatDateFrShort(cgEditingDate)}.`,
+        message: `Accès et validité mis à jour pour ${grant.conductorEmail}.`,
       });
     } catch (err) {
       setCgFeedback({
@@ -739,7 +824,7 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
         message:
           err instanceof Error
             ? err.message
-            : 'Impossible de modifier la date de validité.',
+            : 'Impossible de modifier cet accès conducteur.',
       });
     } finally {
       setCgSavingEditId(null);
@@ -1693,13 +1778,8 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                               )}
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setCgEditingGrantId(grant.id);
-                                  setCgEditingDate(
-                                    msToIsoDate(grant.expiresAtMs) || addYearsIso(3)
-                                  );
-                                }}
-                                title="Modifier la date de validité"
+                                onClick={() => openConductorEditor(grant)}
+                                title="Modifier les accès et la date de validité"
                                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer hover:ring-1 hover:ring-teal-400 ${
                                   expired
                                     ? 'bg-rose-100 text-rose-800'
@@ -1726,12 +1806,10 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                setCgEditingGrantId(isEditingDate ? null : grant.id);
-                                setCgEditingDate(
-                                  msToIsoDate(grant.expiresAtMs) || addYearsIso(3)
-                                );
+                                if (isEditingDate) setCgEditingGrantId(null);
+                                else openConductorEditor(grant);
                               }}
-                              title="Modifier la date de validité"
+                              title="Modifier les accès et la date de validité"
                               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
                                 isEditingDate
                                   ? 'border-teal-300 bg-teal-50 text-teal-800'
@@ -1739,7 +1817,7 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                               }`}
                             >
                               <Pencil className="w-3 h-3" />
-                              <span>Date</span>
+                              <span>Modifier</span>
                             </button>
                             {onToggleConductorGrantEnabled && (
                               <button
@@ -1775,53 +1853,86 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                         </div>
 
                         {isEditingDate && (
-                          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 bg-slate-50/80 rounded-lg px-3 py-2">
-                            <span className="text-[11px] font-semibold text-slate-700">
-                              Nouvelle date de validité :
-                            </span>
-                            <input
-                              type="date"
-                              value={cgEditingDate}
-                              onChange={(e) => setCgEditingDate(e.target.value)}
-                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setCgEditingDate(addDaysIso(30))}
-                              className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:border-teal-400 cursor-pointer"
-                            >
-                              +30j
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCgEditingDate(addYearsIso(1))}
-                              className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:border-teal-400 cursor-pointer"
-                            >
-                              +1 an
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCgEditingDate(addYearsIso(3))}
-                              className="px-2 py-0.5 rounded border border-teal-200 bg-teal-50 text-[10px] font-bold text-teal-800 cursor-pointer"
-                            >
-                              +3 ans
-                            </button>
-                            <div className="flex items-center gap-1.5 ml-auto">
+                          <div className="space-y-2.5 pt-2.5 border-t border-slate-100 bg-slate-50/80 rounded-lg px-3 py-2.5">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {canGrantRemarks && (
+                                <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={cgEditingRemarks}
+                                    onChange={(e) => setCgEditingRemarks(e.target.checked)}
+                                    className="w-3.5 h-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                  />
+                                  <MessageSquareWarning className="w-3.5 h-3.5 text-teal-600" />
+                                  <span>Remarques</span>
+                                </label>
+                              )}
+                              {canGrantJdt && (
+                                <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800">
+                                  <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+                                  <span>JDT :</span>
+                                  <select
+                                    value={cgEditingJdtRole}
+                                    onChange={(e) =>
+                                      setCgEditingJdtRole(e.target.value as ConductorJdtRole)
+                                    }
+                                    className="bg-transparent text-[11px] font-bold text-slate-900 focus:outline-none cursor-pointer"
+                                  >
+                                    <option value="controleur">Contrôleur (lecture / visa)</option>
+                                    <option value="co-redacteur">Co-rédacteur (brouillons)</option>
+                                    <option value="none">Aucun accès</option>
+                                  </select>
+                                </label>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-semibold text-slate-700">
+                                Validité :
+                              </span>
+                              <input
+                                type="date"
+                                value={cgEditingDate}
+                                onChange={(e) => setCgEditingDate(e.target.value)}
+                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                              />
                               <button
                                 type="button"
-                                onClick={() => setCgEditingGrantId(null)}
-                                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 cursor-pointer"
+                                onClick={() => setCgEditingDate(addDaysIso(30))}
+                                className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:border-teal-400 cursor-pointer"
                               >
-                                Annuler
+                                +30j
                               </button>
                               <button
                                 type="button"
-                                disabled={cgSavingEditId === grant.id}
-                                onClick={() => void handleSaveEditedGrantDate(grant)}
-                                className="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-[11px] font-bold text-white cursor-pointer"
+                                onClick={() => setCgEditingDate(addYearsIso(1))}
+                                className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:border-teal-400 cursor-pointer"
                               >
-                                {cgSavingEditId === grant.id ? 'Enregistrement…' : 'Enregistrer'}
+                                +1 an
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => setCgEditingDate(addYearsIso(3))}
+                                className="px-2 py-0.5 rounded border border-teal-200 bg-teal-50 text-[10px] font-bold text-teal-800 cursor-pointer"
+                              >
+                                +3 ans
+                              </button>
+                              <div className="flex items-center gap-1.5 ml-auto">
+                                <button
+                                  type="button"
+                                  onClick={() => setCgEditingGrantId(null)}
+                                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 cursor-pointer"
+                                >
+                                  Annuler
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={cgSavingEditId === grant.id}
+                                  onClick={() => void handleSaveEditedGrant(grant)}
+                                  className="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-[11px] font-bold text-white cursor-pointer"
+                                >
+                                  {cgSavingEditId === grant.id ? 'Enregistrement…' : 'Enregistrer'}
+                                </button>
+                              </div>
                             </div>
                           </div>
                         )}
@@ -1949,6 +2060,21 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                 </div>
               </div>
 
+              {existingNewEmailEntry && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                  <span>
+                    Cet e-mail existe déjà ({existingNewEmailEntry.displayName}). Enregistrer remplacera ses droits actuels.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadEntryIntoForm(existingNewEmailEntry)}
+                    className="px-2.5 py-1 rounded-md border border-amber-300 bg-white hover:bg-amber-100 text-[11px] font-bold text-amber-900 cursor-pointer shrink-0"
+                  >
+                    Charger ses droits actuels
+                  </button>
+                </div>
+              )}
+
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -1957,7 +2083,11 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>
-                    {savingAccess ? 'Enregistrement...' : 'Autoriser ce contrôleur'}
+                    {savingAccess
+                      ? 'Enregistrement...'
+                      : existingNewEmailEntry
+                      ? 'Mettre à jour ce contrôleur'
+                      : 'Autoriser ce contrôleur'}
                   </span>
                 </button>
               </div>
@@ -1979,6 +2109,9 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
               {accessEntries.map((entry) => {
                 const isRoot = Boolean(entry.isRootAdmin || isRootAdminEmail(entry.email));
                 const isBusy = busyAccessEmail === entry.email;
+                const isEditingName = editingAccessEmail === entry.email;
+                const appItems = APP_PERMISSION_ITEMS.filter((i) => i.group === 'app');
+                const toolItems = APP_PERMISSION_ITEMS.filter((i) => i.group === 'tool');
                 return (
                   <div
                     key={entry.email}
@@ -1989,9 +2122,41 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-slate-900">
-                            {entry.displayName}
-                          </span>
+                          {isEditingName ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                autoFocus
+                                maxLength={120}
+                                value={editingAccessName}
+                                onChange={(e) => setEditingAccessName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') void handleSaveAccessName(entry);
+                                  if (e.key === 'Escape') setEditingAccessEmail(null);
+                                }}
+                                className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                              />
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleSaveAccessName(entry)}
+                                className="px-2 py-1 rounded-lg bg-blue-700 text-white text-[11px] font-bold hover:bg-blue-800 cursor-pointer"
+                              >
+                                OK
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingAccessEmail(null)}
+                                className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 text-[11px] font-semibold cursor-pointer"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-sm font-bold text-slate-900">
+                              {entry.displayName}
+                            </span>
+                          )}
                           {isRoot ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-100 text-blue-900 text-[11px] font-semibold">
                               <ShieldCheck className="w-3 h-3" />
@@ -2018,7 +2183,28 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                       </div>
 
                       {!isRoot && (
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setEditingAccessEmail(isEditingName ? null : entry.email);
+                              setEditingAccessName(entry.displayName);
+                            }}
+                            title="Modifier le nom / libellé"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[11px] font-semibold cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span className="hidden sm:inline">Renommer</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleSetAllEntryPerms(entry, true)}
+                            className="px-2 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Tout activer
+                          </button>
                           <button
                             type="button"
                             disabled={isBusy}
@@ -2072,35 +2258,79 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                      {APP_PERMISSION_ITEMS.map((item) => {
-                        const checked = getEntryPermValue(entry, item.key);
-                        return (
-                          <label
-                            key={item.key}
-                            className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
-                              isRoot
-                                ? 'border-slate-200 bg-slate-50 text-slate-500 cursor-default'
-                                : checked
-                                ? 'border-blue-200 bg-blue-50/70 text-blue-900 cursor-pointer hover:bg-blue-100/70'
-                                : 'border-slate-200 bg-white text-slate-400 cursor-pointer hover:bg-slate-50'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              disabled={isRoot || isBusy}
-                              checked={checked}
-                              onChange={() =>
-                                void handleToggleAccessField(entry, {
-                                  [item.key]: !checked,
-                                })
-                              }
-                              className="w-3.5 h-3.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:opacity-60"
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </label>
-                        );
-                      })}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+                      <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 space-y-2">
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                          Applications intégrées
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                          {appItems.map((item) => {
+                            const checked = getEntryPermValue(entry, item.key);
+                            const locked = isRoot && item.key !== 'allowSuiteprog';
+                            return (
+                              <label
+                                key={item.key}
+                                className={`inline-flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                                  locked
+                                    ? 'border-slate-200 bg-slate-100/70 text-slate-500 cursor-default'
+                                    : checked
+                                    ? 'border-blue-200 bg-blue-50/80 text-blue-900 cursor-pointer hover:bg-blue-100/70'
+                                    : 'border-slate-200 bg-white text-slate-400 cursor-pointer hover:bg-slate-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  disabled={locked || isBusy}
+                                  checked={checked}
+                                  onChange={() =>
+                                    void handleToggleAccessField(entry, {
+                                      [item.key]: !checked,
+                                    })
+                                  }
+                                  className="w-3.5 h-3.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:opacity-60"
+                                />
+                                <span className="truncate">{item.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 space-y-2">
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                          Outils B.O.C
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {toolItems.map((item) => {
+                            const checked = getEntryPermValue(entry, item.key);
+                            return (
+                              <label
+                                key={item.key}
+                                className={`inline-flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                                  isRoot
+                                    ? 'border-slate-200 bg-slate-100/70 text-slate-500 cursor-default'
+                                    : checked
+                                    ? 'border-blue-200 bg-blue-50/80 text-blue-900 cursor-pointer hover:bg-blue-100/70'
+                                    : 'border-slate-200 bg-white text-slate-400 cursor-pointer hover:bg-slate-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  disabled={isRoot || isBusy}
+                                  checked={checked}
+                                  onChange={() =>
+                                    void handleToggleAccessField(entry, {
+                                      [item.key]: !checked,
+                                    })
+                                  }
+                                  className="w-3.5 h-3.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:opacity-60"
+                                />
+                                <span className="truncate">{item.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );

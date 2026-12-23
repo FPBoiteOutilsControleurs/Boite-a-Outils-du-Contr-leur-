@@ -121,6 +121,7 @@
         "allowInasep": { "type": "boolean" },
         "allowSitesnap": { "type": "boolean" },
         "allowRemarques": { "type": "boolean" },
+        "allowSuiteprog": { "type": "boolean" },
         "allowPlanning": { "type": "boolean" },
         "allowTodo": { "type": "boolean" },
         "allowCalendar": { "type": "boolean" },

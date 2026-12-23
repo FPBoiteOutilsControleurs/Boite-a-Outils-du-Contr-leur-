@@ -17,6 +17,7 @@ export interface AllowedAppsMap {
   inasep: boolean;
   sitesnap: boolean;
   remarques: boolean;
+  suiteprog: boolean;
   planning: boolean;
   todo: boolean;
   calendar: boolean;
@@ -32,6 +33,7 @@ export interface AccessControlEntry {
   allowInasep: boolean;
   allowSitesnap: boolean;
   allowRemarques?: boolean;
+  allowSuiteprog?: boolean;
   allowPlanning?: boolean;
   allowTodo?: boolean;
   allowCalendar?: boolean;

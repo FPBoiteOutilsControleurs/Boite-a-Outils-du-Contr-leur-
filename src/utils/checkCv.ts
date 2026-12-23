@@ -173,13 +173,9 @@ export function mergeCheckCvRows(
   const autoLabels = extractCheckCvLabelsFromTroncons(projTroncons);
 
   const savedByKey = new Map<string, PcCarnetState>();
-  const savedManual: PcCarnetState[] = [];
   for (const s of carnetStates) {
     if (s.projectId !== projectId || s.stateType !== 'check_cv') continue;
     savedByKey.set(s.key, s);
-    if (s.coche) {
-      savedManual.push(s);
-    }
   }
 
   const usedKeys = new Set<string>();
@@ -190,13 +186,17 @@ export function mergeCheckCvRows(
     const key = `auto::${token}`.slice(0, 140);
     usedKeys.add(key);
     const saved = savedByKey.get(key);
+    const sortVal =
+      saved && typeof saved.sortOrder === 'number' && Number.isFinite(saved.sortOrder)
+        ? saved.sortOrder
+        : idx;
     rows.push({
       id: saved?.id || makeCheckCvDocId(projectId, key),
       projectId,
       key,
       label: saved?.libelle || label,
       source: 'auto',
-      sortOrder: saved ? saved.sortOrder : idx,
+      sortOrder: sortVal,
       checks: parseCheckCvChecks(saved?.textValue),
       remarque: saved?.annotation || '',
       isPersisted: Boolean(saved),
@@ -205,34 +205,47 @@ export function mergeCheckCvRows(
 
   // Ajoute les lignes manuelles puis les éventuelles lignes enregistrées dont le tronçon a été renommé/supprimé
   const extras = Array.from(savedByKey.values()).filter((s) => !usedKeys.has(s.key));
-  extras.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || a.libelle.localeCompare(b.libelle, 'fr', { numeric: true }));
-
   extras.forEach((s, idx) => {
+    const sortVal =
+      typeof s.sortOrder === 'number' && Number.isFinite(s.sortOrder)
+        ? s.sortOrder
+        : autoLabels.length + idx;
     rows.push({
       id: s.id,
       projectId,
       key: s.key,
       label: s.libelle || s.key.replace(/^(auto|manual)::/, ''),
       source: s.coche ? 'manual' : 'orphan',
-      sortOrder: s.sortOrder ?? autoLabels.length + idx,
+      sortOrder: sortVal,
       checks: parseCheckCvChecks(s.textValue),
       remarque: s.annotation || '',
       isPersisted: true,
     });
   });
 
-  // Respecte l'ordre des tranchées puis l'ordre des ajouts manuels
-  const autoCount = autoLabels.length;
+  // Respecte exactement sortOrder (par défaut : ordre d'encodage des tranchées puis ajouts manuels)
   rows.sort((a, b) => {
+    if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
     if (a.source === 'auto' && b.source !== 'auto') return -1;
     if (a.source !== 'auto' && b.source === 'auto') return 1;
-    return (a.sortOrder || autoCount) - (b.sortOrder || autoCount);
+    return a.label.localeCompare(b.label, 'fr', { numeric: true });
   });
 
-  // Silence unused variable lint check if needed
-  void savedManual;
-
   return rows;
+}
+
+export function buildAutoOrderIndexMap(
+  projectId: string,
+  troncons: PcTroncon[]
+): Map<string, number> {
+  const autoLabels = extractCheckCvLabelsFromTroncons(
+    troncons.filter((t) => t.projectId === projectId)
+  );
+  const map = new Map<string, number>();
+  autoLabels.forEach((label, idx) => {
+    map.set(`auto::${normalizeCvKeyToken(label)}`.slice(0, 140), idx);
+  });
+  return map;
 }
 
 export function buildCheckCvCarnetState(row: CheckCvRow): PcCarnetState {

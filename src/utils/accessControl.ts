@@ -17,6 +17,7 @@ export const DEFAULT_ALL_APPS: AllowedAppsMap = {
   inasep: true,
   sitesnap: true,
   remarques: true,
+  suiteprog: true,
   planning: true,
   todo: true,
   calendar: true,
@@ -28,6 +29,7 @@ export const NO_APPS: AllowedAppsMap = {
   inasep: false,
   sitesnap: false,
   remarques: false,
+  suiteprog: false,
   planning: false,
   todo: false,
   calendar: false,
@@ -76,7 +78,10 @@ export function computeAllowedApps(
   email?: string | null
 ): AllowedAppsMap {
   if (isRootAdminEmail(email)) {
-    return { ...DEFAULT_ALL_APPS };
+    return {
+      ...DEFAULT_ALL_APPS,
+      suiteprog: entry ? entry.allowSuiteprog !== false : true,
+    };
   }
   if (!entry || !entry.enabled) {
     return { ...NO_APPS };
@@ -86,6 +91,7 @@ export function computeAllowedApps(
     inasep: Boolean(entry.allowInasep),
     sitesnap: Boolean(entry.allowSitesnap),
     remarques: entry.allowRemarques !== false,
+    suiteprog: entry.allowSuiteprog !== false,
     planning: entry.allowPlanning !== false,
     todo: entry.allowTodo !== false,
     calendar: entry.allowCalendar !== false,

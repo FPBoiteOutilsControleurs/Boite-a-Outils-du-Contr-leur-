@@ -95,23 +95,79 @@ export async function generateCheckCvPdfBlob(params: {
   const headRow2H = 4.6;
   const headerH = headRow1H + headRow2H; // 12.8 mm
   const ROWS_PER_PAGE = 15;
-  const dataRowH = 10.6; // 15 × 10.6 = 159 mm -> fin à 190.3 mm
+  const minDataRowH = 10.6; // 15 × 10.6 = 159 mm -> fin à 190.3 mm
+  const maxBodyH = ROWS_PER_PAGE * minDataRowH;
+  const remFontSize = 7.4;
+  const remLineStep = 3.0;
+  const cvFontSize = 8.1;
+  const cvLineStep = 3.1;
 
   const LW_THICK = 0.45;
   const LW_THIN = 0.2;
 
   const titleLeft = (project.commune || project.name || project.code || '').trim();
-  const safeRows: Array<CheckCvRow | null> = [...rows];
-  if (safeRows.length === 0) {
-    for (let i = 0; i < ROWS_PER_PAGE; i++) safeRows.push(null);
+
+  type PreparedRow = {
+    row: CheckCvRow | null;
+    h: number;
+    cvLines: string[];
+    cvFontSz: number;
+    cvStep: number;
+    remLines: string[];
+  };
+
+  const prepareRow = (row: CheckCvRow | null): PreparedRow => {
+    if (!row) {
+      return { row: null, h: minDataRowH, cvLines: [], cvFontSz: cvFontSize, cvStep: cvLineStep, remLines: [] };
+    }
+    doc.setFont(font, 'normal');
+    doc.setFontSize(cvFontSize);
+    let cvLines = doc.splitTextToSize(row.label, cvColW - 2.6) as string[];
+    let cvFontSz = cvFontSize;
+    let cvStep = cvLineStep;
+    if (cvLines.length > 2) {
+      cvFontSz = 6.6;
+      cvStep = 2.65;
+      doc.setFontSize(cvFontSz);
+      cvLines = doc.splitTextToSize(row.label, cvColW - 2.2) as string[];
+    }
+    let remLines: string[] = [];
+    if (!blank && row.remarque.trim()) {
+      doc.setFontSize(remFontSize);
+      remLines = doc.splitTextToSize(row.remarque.trim(), remColW - 3.6) as string[];
+    }
+    const cvNeededH = cvLines.length > 0 ? cvLines.length * cvStep + 3.2 : minDataRowH;
+    const remNeededH = remLines.length > 0 ? remLines.length * remLineStep + 3.4 : minDataRowH;
+    const h = Math.max(minDataRowH, cvNeededH, remNeededH);
+    return { row, h, cvLines, cvFontSz, cvStep, remLines };
+  };
+
+  const preparedAll = rows.map(prepareRow);
+  const pages: PreparedRow[][] = [];
+  if (preparedAll.length === 0) {
+    pages.push(Array.from({ length: ROWS_PER_PAGE }, () => prepareRow(null)));
   } else {
-    const rem = safeRows.length % ROWS_PER_PAGE;
-    if (rem !== 0) {
-      const padCount = ROWS_PER_PAGE - rem;
-      for (let i = 0; i < padCount; i++) safeRows.push(null);
+    let current: PreparedRow[] = [];
+    let currentH = 0;
+    for (const item of preparedAll) {
+      if (current.length > 0 && currentH + item.h > maxBodyH + 0.01) {
+        pages.push(current);
+        current = [];
+        currentH = 0;
+      }
+      current.push(item);
+      currentH += item.h;
+    }
+    if (current.length > 0) {
+      // Complète la dernière page avec des lignes vierges si de la place reste (comme le modèle papier)
+      while (currentH + minDataRowH <= maxBodyH + 0.01) {
+        current.push(prepareRow(null));
+        currentH += minDataRowH;
+      }
+      pages.push(current);
     }
   }
-  const pageCount = Math.max(1, Math.ceil(safeRows.length / ROWS_PER_PAGE));
+  const pageCount = Math.max(1, pages.length);
 
   const drawHLine = (x1: number, x2: number, y: number, lw = LW_THIN) => {
     doc.setDrawColor(0, 0, 0);
@@ -175,7 +231,8 @@ export async function generateCheckCvPdfBlob(params: {
 
   for (let p = 0; p < pageCount; p++) {
     if (p > 0) doc.addPage();
-    const pageRows = safeRows.slice(p * ROWS_PER_PAGE, (p + 1) * ROWS_PER_PAGE);
+    const pageRows = pages[p];
+    const bodyH = pageRows.reduce((sum, item) => sum + item.h, 0);
 
     // Titre de page (commune/chantier à gauche, "Check CV" au centre)
     doc.setFont(font, 'normal');
@@ -185,8 +242,17 @@ export async function generateCheckCvPdfBlob(params: {
       doc.text(titleLeft, marginX, headerTopY);
     }
     doc.text('Check CV', pw / 2, headerTopY, { align: 'center' });
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `${rows.length} ligne${rows.length > 1 ? 's' : ''}`,
+      tableEndX,
+      headerTopY,
+      { align: 'right' }
+    );
+    doc.setTextColor(0, 0, 0);
 
-    const tableBottomY = tableTopY + headerH + ROWS_PER_PAGE * dataRowH;
+    const tableBottomY = tableTopY + headerH + bodyH;
 
     // Fond blanc
     doc.setFillColor(255, 255, 255);
@@ -253,42 +319,42 @@ export async function generateCheckCvPdfBlob(params: {
       );
     });
 
-    // Lignes de données (15 lignes par page)
+    // Lignes de données avec hauteur dynamique si la remarque s'étend sur plusieurs lignes
     const boxSize = 3.9;
-    pageRows.forEach((row, rIdx) => {
-      const rTop = tableTopY + headerH + rIdx * dataRowH;
-      const rBot = rTop + dataRowH;
+    let cursorY = tableTopY + headerH;
+    pageRows.forEach((item, rIdx) => {
+      const rTop = cursorY;
+      const rowH = item.h;
+      const rBot = rTop + rowH;
+      cursorY = rBot;
 
       // Ligne horizontale de séparation
-      if (rIdx < ROWS_PER_PAGE - 1) {
+      if (rIdx < pageRows.length - 1) {
         drawHLine(marginX, tableEndX, rBot, LW_THIN);
       }
 
+      const row = item.row;
       if (!row) return;
 
-      // Libellé CV / DO (bas-gauche ou centré verticalement s'il tient sur 2+ lignes)
-      doc.setFont(font, 'normal');
-      doc.setFontSize(8.2);
-      const cvLines = doc.splitTextToSize(row.label, cvColW - 2.6) as string[];
-      if (cvLines.length > 2) {
-        doc.setFontSize(6.6);
-        const smaller = doc.splitTextToSize(row.label, cvColW - 2.2) as string[];
-        drawLines(smaller.slice(0, 3), marginX + 1.3, rTop, dataRowH, 'normal', 6.6, 2.6, 'left', 'middle');
-      } else {
-        drawLines(
-          cvLines,
-          marginX + 1.3,
-          rTop,
-          dataRowH,
-          'normal',
-          8.1,
-          3.2,
-          'left',
-          cvLines.length === 1 ? 'bottom' : 'middle'
-        );
-      }
+      // Libellé CV / DO
+      drawLines(
+        item.cvLines,
+        marginX + 1.3,
+        rTop,
+        rowH,
+        'normal',
+        item.cvFontSz,
+        item.cvStep,
+        'left',
+        item.cvLines.length === 1 && rowH <= minDataRowH + 0.1 ? 'bottom' : 'middle'
+      );
 
-      // Cases à cocher (16 cases par ligne)
+      // Cases à cocher (16 cases par ligne, centrées verticalement sur les lignes hautes)
+      const boxY =
+        rowH > minDataRowH + 0.5
+          ? rTop + (rowH - boxSize) / 2
+          : rBot - boxSize - 1.1;
+
       CHECK_CV_CRITERIA.forEach((crit, cIdx) => {
         const val = blank ? '' : row.checks[crit.key];
 
@@ -296,7 +362,6 @@ export async function generateCheckCvPdfBlob(params: {
         const okX1 = colX[1 + cIdx * 2];
         const okX2 = colX[1 + cIdx * 2 + 1];
         const okBoxX = okX1 + (okX2 - okX1 - boxSize) / 2;
-        const boxY = rBot - boxSize - 1.1;
 
         doc.setDrawColor(0, 0, 0);
         doc.setLineWidth(0.32);
@@ -323,12 +388,9 @@ export async function generateCheckCvPdfBlob(params: {
         }
       });
 
-      // Remarques
-      if (!blank && row.remarque.trim()) {
-        doc.setFont(font, 'normal');
-        doc.setFontSize(7.4);
-        const remLines = doc.splitTextToSize(row.remarque.trim(), remColW - 3.6) as string[];
-        drawLines(remLines.slice(0, 3), remX + 1.8, rTop, dataRowH, 'normal', 7.4, 2.9, 'left', 'middle');
+      // Remarques intégrales (aucune troncature)
+      if (item.remLines.length > 0) {
+        drawLines(item.remLines, remX + 1.8, rTop, rowH, 'normal', remFontSize, remLineStep, 'left', 'middle');
       }
     });
 

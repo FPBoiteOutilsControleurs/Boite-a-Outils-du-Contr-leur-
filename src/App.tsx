@@ -812,6 +812,7 @@ export default function App() {
                 allowInasep: ad.allowInasep !== false,
                 allowSitesnap: ad.allowSitesnap !== false,
                 allowRemarques: ad.allowRemarques !== false,
+                allowSuiteprog: ad.allowSuiteprog !== false,
                 allowPlanning: ad.allowPlanning !== false,
                 allowTodo: ad.allowTodo !== false,
                 allowCalendar: ad.allowCalendar !== false,
@@ -852,6 +853,7 @@ export default function App() {
                     allowInasep: true,
                     allowSitesnap: true,
                     allowRemarques: true,
+                    allowSuiteprog: true,
                     allowPlanning: true,
                     allowTodo: true,
                     allowCalendar: true,
@@ -997,6 +999,7 @@ export default function App() {
             allowInasep: ad.allowInasep !== false,
             allowSitesnap: ad.allowSitesnap !== false,
             allowRemarques: ad.allowRemarques !== false,
+            allowSuiteprog: ad.allowSuiteprog !== false,
             allowPlanning: ad.allowPlanning !== false,
             allowTodo: ad.allowTodo !== false,
             allowCalendar: ad.allowCalendar !== false,
@@ -1039,6 +1042,7 @@ export default function App() {
             allowInasep: true,
             allowSitesnap: true,
             allowRemarques: true,
+            allowSuiteprog: true,
             allowPlanning: true,
             allowTodo: true,
             allowCalendar: true,
@@ -1061,6 +1065,7 @@ export default function App() {
             allowInasep: isRoot ? true : ad.allowInasep !== false,
             allowSitesnap: isRoot ? true : ad.allowSitesnap !== false,
             allowRemarques: isRoot ? true : ad.allowRemarques !== false,
+            allowSuiteprog: ad.allowSuiteprog !== false,
             allowPlanning: isRoot ? true : ad.allowPlanning !== false,
             allowTodo: isRoot ? true : ad.allowTodo !== false,
             allowCalendar: isRoot ? true : ad.allowCalendar !== false,
@@ -3418,6 +3423,36 @@ export default function App() {
       await deleteDoc(doc(db, 'controllers', uid, 'pcCarnetStates', stateId));
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  };
+
+  const handleSaveCheckCvStatesBatch = async (states: PcCarnetState[]): Promise<void> => {
+    if (states.length === 0) return;
+    const path = `controllers/${uid}/pcCarnetStates`;
+    try {
+      const existingIds = new Set(pcCarnetStates.map((s) => `${s.id}::${s.projectId}`));
+      const CHUNK = 400;
+      for (let i = 0; i < states.length; i += CHUNK) {
+        const slice = states.slice(i, i + CHUNK);
+        const batch = writeBatch(db);
+        for (const s of slice) {
+          const ref = doc(db, 'controllers', uid, 'pcCarnetStates', s.id);
+          const payload = toCarnetStatePayload(s);
+          if (existingIds.has(`${s.id}::${s.projectId}`)) {
+            batch.update(ref, payload);
+          } else {
+            batch.set(ref, {
+              ownerUid: uid,
+              projectId: s.projectId,
+              ...payload,
+              createdAt: serverTimestamp(),
+            });
+          }
+        }
+        await batch.commit();
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
     }
   };
 
@@ -7070,6 +7105,7 @@ export default function App() {
     allowInasep: boolean;
     allowSitesnap: boolean;
     allowRemarques?: boolean;
+    allowSuiteprog?: boolean;
     allowPlanning?: boolean;
     allowTodo?: boolean;
     allowCalendar?: boolean;
@@ -7090,6 +7126,7 @@ export default function App() {
         allowInasep: isRoot ? true : Boolean(entry.allowInasep),
         allowSitesnap: isRoot ? true : Boolean(entry.allowSitesnap),
         allowRemarques: isRoot ? true : entry.allowRemarques !== false,
+        allowSuiteprog: entry.allowSuiteprog !== false,
         allowPlanning: isRoot ? true : entry.allowPlanning !== false,
         allowTodo: isRoot ? true : entry.allowTodo !== false,
         allowCalendar: isRoot ? true : entry.allowCalendar !== false,
@@ -9018,6 +9055,7 @@ export default function App() {
                     pcTroncons={pcTroncons}
                     pcCarnetStates={pcCarnetStates}
                     onSaveCheckCvState={handleSaveCheckCvState}
+                    onSaveCheckCvStatesBatch={handleSaveCheckCvStatesBatch}
                     onDeleteCheckCvState={handleDeleteCheckCvState}
                   />
                 )}

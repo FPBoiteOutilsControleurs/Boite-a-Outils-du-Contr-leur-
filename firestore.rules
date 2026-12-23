@@ -204,7 +204,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'email', 'displayName', 'role', 'enabled',
           'allowJtd', 'allowInasep', 'allowSitesnap',
-          'allowRemarques', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
+          'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
           'updatedByEmail', 'createdAt', 'updatedAt'
         ])
         && data.email is string && data.email == emailId
@@ -219,6 +219,7 @@ service cloud.firestore {
         && data.allowInasep is bool
         && data.allowSitesnap is bool
         && (!('allowRemarques' in data) || data.allowRemarques is bool)
+        && (!('allowSuiteprog' in data) || data.allowSuiteprog is bool)
         && (!('allowPlanning' in data) || data.allowPlanning is bool)
         && (!('allowTodo' in data) || data.allowTodo is bool)
         && (!('allowCalendar' in data) || data.allowCalendar is bool)
@@ -865,7 +866,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'role', 'enabled',
           'allowJtd', 'allowInasep', 'allowSitesnap',
-          'allowRemarques', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
+          'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
           'updatedByEmail', 'updatedAt'
         ])
         && (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'])

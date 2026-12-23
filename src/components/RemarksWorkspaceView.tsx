@@ -119,6 +119,7 @@ interface RemarksWorkspaceViewProps {
   pcTroncons?: PcTroncon[];
   pcCarnetStates?: PcCarnetState[];
   onSaveCheckCvState?: (state: PcCarnetState) => Promise<void>;
+  onSaveCheckCvStatesBatch?: (states: PcCarnetState[]) => Promise<void>;
   onDeleteCheckCvState?: (stateId: string) => Promise<void>;
 }
 
@@ -250,6 +251,7 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
   pcTroncons = [],
   pcCarnetStates = [],
   onSaveCheckCvState,
+  onSaveCheckCvStatesBatch,
   onDeleteCheckCvState,
 }) => {
   const isController = role === 'controleur';
@@ -1583,6 +1585,7 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
           onSaveCheckCvState={
             onSaveCheckCvState || (async () => undefined)
           }
+          onSaveCheckCvStatesBatch={onSaveCheckCvStatesBatch}
           onDeleteCheckCvState={
             onDeleteCheckCvState || (async () => undefined)
           }

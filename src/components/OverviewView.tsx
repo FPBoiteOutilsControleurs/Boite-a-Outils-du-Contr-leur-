@@ -269,7 +269,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     },
     {
       id: 'suiteporg',
-      allowed: true,
+      allowed: allowedApps.suiteprog,
       title: 'SuiteporG · Ouvrir dans un nouvel onglet',
       iconSrc: 'assets/aistudio/image_b6853feb.png',
       btnBgClass: 'bg-white border-orange-200/90 hover:border-orange-400',
