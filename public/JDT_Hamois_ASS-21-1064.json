@@ -1,0 +1,2301 @@
+{
+  "exportedAt": "2026-12-22T10:48:54.517334Z",
+  "projects": [
+    {
+      "id": "ass-21-1064-hamois",
+      "code": "ASS-21-1064",
+      "name": "Construction du collecteur, de la station de pompage et de la conduite de refoulement d'Emptinne",
+      "commune": "Hamois",
+      "color": "#0a5b9c",
+      "marcheTotalReviseEur": 0,
+      "cumulEaValidesEur": 0,
+      "eaEnCoursEur": 0,
+      "eaEnCoursCoche": false,
+      "delaiRestantJours": 154,
+      "startDate": "2026-04-01",
+      "contractualEndDate": "",
+      "estimatedEndDate": ""
+    }
+  ],
+  "jdtEntries": [
+    {
+      "id": "jdt-hamois-2026-04-01",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-01",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 1,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Montage des installations de chantier",
+      "materiel": "5x container divers\n1x pelle à pneus 18t",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-02",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-02",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 2,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Démontage de clôtures",
+      "materiel": "1x pelle à pneus 18t",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-03",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-03",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 3,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Décapage terres végétales\n- Réalisation des zones de stock",
+      "materiel": "1x pelle à pneus 18t\n1x pelle à chenille 30t",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-07",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-07",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 4,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Décapage terres végétales\n- Réalisation des zones de stock",
+      "materiel": "1x pelle à pneus 18t\n1x pelle à chenille 30t",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-08",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-08",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 5,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Décapage terres végétales\n- Réalisation des zones de stock",
+      "materiel": "1x pelle à pneus 18t\n1x pelle à chenille 30t",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-09",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-09",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 6,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Décapage terres végétales et retrait des arbres\n- Sondages",
+      "materiel": "1x pelle à pneus 18t\n1x pelle à chenille 30t\n1x camion 30t",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-10",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-10",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 7,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "NONET : 1 CE, 1 QE, 2 Q (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 2
+        }
+      ],
+      "travaux": "- Rabaissement du talus entre CV 5 et 7\n- Sondages",
+      "materiel": "1x pelle à pneus 18t\n1x pelle à chenille 30t\n1x dumper chenilles",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-13",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-13",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 8,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 6,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q (Total : 6)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        }
+      ],
+      "travaux": "- Rabaissement du talus entre CV 5 et 7\n- Déchargement et débardage des tuyaux fonte 400",
+      "materiel": "1x pelle à pneus 18t\n3x pelle à chenille 30t\n1x dumper chenilles\n1x BRH\ntracteur + remorque",
+      "materiaux": "720 m tuyaux diamètre 400 fonte",
+      "essais": "",
+      "evenements": "",
+      "decisions": "Modification du plan acceptée le 30/01/26",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-15",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-15",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 10,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 7,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q, 1 M (Total : 7)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        },
+        {
+          "firme": "NONET",
+          "metier": "Manœuvre (M)",
+          "nbre": 1
+        }
+      ],
+      "travaux": "- Ouverture de la tranchée au départ de la CV 5 vers la 6\n- Démolition roche\n- Pose de 3 tuyaux\n- Remblais\n- Distribution de toutes boîtes\n- Sciage de la traversée Roberty",
+      "materiel": "1x pelle à pneus 18t\n3x pelle à chenille 30t\n1x dumper chenilles\n1x BRH",
+      "materiaux": "Béton C 16/20",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "YHE.",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-16",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-16",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 11,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 7,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q, 1 M (Total : 7)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        },
+        {
+          "firme": "NONET",
+          "metier": "Manœuvre (M)",
+          "nbre": 1
+        }
+      ],
+      "travaux": "- Ouverture de la tranchée entre la CV 5 et la 6\n- Démolition roche\n- Pose de 5 tuyaux\n- Remblais\n- Pose de la signalisation sur la N4",
+      "materiel": "2x pelle à pneus 18t\n2x pelle à chenille 30t\n1x dumper chenilles\n1x BRH",
+      "materiaux": "Béton C 16/20\nEmpierrement 0/32 500 T",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-21",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-21",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 13,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 7,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q, 1 M (Total : 7)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        },
+        {
+          "firme": "NONET",
+          "metier": "Manœuvre (M)",
+          "nbre": 1
+        }
+      ],
+      "travaux": "- Réalisation de la pose dans la zone de la liaison cyclopiétonne\n- Passage en tunnel sous les impétrants\n- Remblais",
+      "materiel": "2x pelle à pneus 18t\n2x pelle à chenille 30t\n1x dumper chenilles\n1x BRH",
+      "materiaux": "Béton C 16/20\nEmpierrement 0/32",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-22",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-22",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 14,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 7,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q, 1 M (Total : 7)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        },
+        {
+          "firme": "NONET",
+          "metier": "Manœuvre (M)",
+          "nbre": 1
+        }
+      ],
+      "travaux": "- Pose de la CV 6\n- Terrassement\n- Démolition de roche",
+      "materiel": "2x pelle à pneus 18t\n2x pelle à chenille 30t\n1x dumper chenilles\n1x BRH",
+      "materiaux": "Béton C 16/20\nEmpierrement 0/32",
+      "essais": "Essai de portance sur le coffre chaussée de Marche",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-23",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-23",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 15,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 7,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q, 1 M (Total : 7)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        },
+        {
+          "firme": "NONET",
+          "metier": "Manœuvre (M)",
+          "nbre": 1
+        }
+      ],
+      "travaux": "- Terrassement\n- Démolition de roche\n- Remblai",
+      "materiel": "2x pelle à pneus 18t\n2x pelle à chenille 30t\n1x dumper chenilles\n1x BRH",
+      "materiaux": "Béton C 16/20\nEmpierrement 0/32",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-04-24",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-04-24",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 16,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "",
+      "tempApresMidi": "",
+      "meteo": "Nuageux",
+      "etatAtmo": [
+        "Nuageux"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 7,
+      "ouvriersSummary": "NONET : 1 CM, 1 CE, 1 QE, 3 Q, 1 M (Total : 7)",
+      "ouvriersList": [
+        {
+          "firme": "NONET",
+          "metier": "Contremaître (CM)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Chef d'équipe (CE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié d'Élite (QE)",
+          "nbre": 1
+        },
+        {
+          "firme": "NONET",
+          "metier": "Qualifié (Q)",
+          "nbre": 3
+        },
+        {
+          "firme": "NONET",
+          "metier": "Manœuvre (M)",
+          "nbre": 1
+        }
+      ],
+      "travaux": "- Terrassement\n- Démolition de roche\n- Remblai\n- Mise en sécurité pour les congés",
+      "materiel": "2x pelle à pneus 18t\n2x pelle à chenille 30t\n1x dumper chenilles\n1x BRH",
+      "materiaux": "Béton C 16/20\nEmpierrement 0/32",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-12",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-12",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 17,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 6,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | Intérimaire : 1 homme | ST : 3 hommes (Total : 6)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "TEGEC - Intérimaire (ST NONET)",
+          "metier": "Homme",
+          "nbre": 1
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 3
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage radier",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-13",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-13",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 18,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 6,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | Intérimaire : 1 homme | ST : 3 hommes (Total : 6)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "TEGEC - Intérimaire (ST NONET)",
+          "metier": "Homme",
+          "nbre": 1
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 3
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage radier, traçage des voiles, ferraillage barre d'attente des voiles",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-14",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-14",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 19,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 5,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | Intérimaire : 1 homme | ST : 2 hommes (Total : 5)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "TEGEC - Intérimaire (ST NONET)",
+          "metier": "Homme",
+          "nbre": 1
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage barre d'attente des voiles, pose tôle d'étanchéité, préparation du cintrage des barres",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-15",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-15",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 20,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 5,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | Intérimaire : 1 homme | ST : 2 hommes (Total : 5)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "TEGEC - Intérimaire (ST NONET)",
+          "metier": "Homme",
+          "nbre": 1
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Pose tôle d'étanchéité, préparation du cintrage des barres du voile V01",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "Bétonnage refusé par le responsable INASEP, deux camions ont dû repartir (16 m³).",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-16",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-16",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 21,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 5,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | Intérimaire : 1 homme | ST : 2 hommes (Total : 5)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "TEGEC - Intérimaire (ST NONET)",
+          "metier": "Homme",
+          "nbre": 1
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Bétonnage radier, préparation du cintrage des barres du voile V01",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-19",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-19",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 22,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Déchargement matériel de coffrage et treillis, ferraillage V01",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-20",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-20",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 23,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01, montage échafaudage, traçage des voiles int.",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-21",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-21",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 24,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01, forage des trous d'ancrage",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "Sortie chantier : Mazout Manitou 50 litres",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-22",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-22",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 25,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "8°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01, fixation des ancrages",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-23",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-23",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 26,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "7°C",
+      "tempApresMidi": "11°C",
+      "meteo": "Pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : ST : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01, cintrage des barres",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-26",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-26",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 27,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "7°C",
+      "tempApresMidi": "11°C",
+      "meteo": "Pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01, cintrage des barres, traçage pour la réservation du Ø400, faire gabarit",
+      "materiel": "TEGEC : 1x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-27",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-27",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 28,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "7°C",
+      "tempApresMidi": "11°C",
+      "meteo": "Pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01, cintrage des barres, fabrication de la réservation, placement tuyau Ø400",
+      "materiel": "TEGEC : 1x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-28",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-28",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 29,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "3°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : ST : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01 deuxième partie, cintrage des barres",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme malade, 1 homme en chômage",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-29",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-29",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 30,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "3°C",
+      "tempApresMidi": "14°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : ST : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01 deuxième partie",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme malade, 1 homme en chômage",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-10-30",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-10-30",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 31,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "2°C",
+      "tempApresMidi": "13°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : ST : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01 deuxième partie, cintrage des aciers",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme malade, 1 homme en chômage",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-03",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-03",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 32,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "1°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01 deuxième partie, cintrage des aciers, préparation réservation tuyau de refoulement, placement de la boîte",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-04",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-04",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 33,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "1°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Ferraillage V01 deuxième partie, placement des stabox",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-05",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-05",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 34,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-2°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes | ST : 2 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        },
+        {
+          "firme": "ST de TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Préparation ferraillage voile int., démontage des stabox (pas bon, trop petit), rangement chantier",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-06",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-06",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 35,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-1°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 1,
+      "ouvriersSummary": "TEGEC (ST NONET) : 1 homme (Total : 1)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 1
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Déchargement camion, nettoyage chantier",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme absent",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-09",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-09",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 36,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-1°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Sec",
+      "etatAtmo": [
+        "Sec"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Déchargement camion, démontage des deux boîtes",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme absent (mentionné sur fiche TEGEC)",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-10",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-10",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 37,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-2°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Sec (gel)",
+      "etatAtmo": [
+        "Sec",
+        "Gel"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Montage des deux réservations, placement des tôles d'étanchéité, fixation des boîtes, rangement chantier",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme absent (mentionné sur fiche TEGEC)",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-16",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-16",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 38,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "3°C",
+      "tempApresMidi": "10°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Pose Stabox sur voile V02 plus barres de renfort Ø20 et Ø12",
+      "materiel": "TEGEC : 1x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "1 homme absent (mentionné sur fiche TEGEC)",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-19",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-19",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 39,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "7°C",
+      "tempApresMidi": "10°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Pose barres de renfort Ø12 voiles V03, V04, V05, pompage fosse 20 cm d'eau",
+      "materiel": "TEGEC : 1x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-20",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-20",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 40,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "7°C",
+      "tempApresMidi": "10°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Pompage fosse des eaux, rangement chantier (2,5 h/homme)",
+      "materiel": "TEGEC : 1x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-23",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-23",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 41,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "7°C",
+      "tempApresMidi": "10°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Pompage fosse des eaux, rangement chantier (5 h/homme)",
+      "materiel": "TEGEC : 1x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-25",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-25",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 42,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-2°C",
+      "tempApresMidi": "5°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 2,
+      "ouvriersSummary": "TEGEC (ST NONET) : 2 hommes (Total : 2)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 2
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Pompage fosse des eaux, nettoyage fond",
+      "materiel": "TEGEC : 3x Petite pompe\nTEGEC : 1x Manitou",
+      "materiaux": "60 litres mazout groupe électrogène NONET",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-26",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-26",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 43,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-5°C",
+      "tempApresMidi": "0°C",
+      "meteo": "Gel",
+      "etatAtmo": [
+        "Gel"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 5,
+      "ouvriersSummary": "TEGEC (ST NONET) : 5 hommes (Total : 5)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 5
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Forage des barres pour le calage des panneaux, coffrage voile V01",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "60 litres mazout groupe électrogène NONET",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-27",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-27",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 44,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-5°C",
+      "tempApresMidi": "1°C",
+      "meteo": "Gel",
+      "etatAtmo": [
+        "Gel"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 5,
+      "ouvriersSummary": "TEGEC (ST NONET) : 5 hommes (Total : 5)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 5
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Coffrage voile V01, réglage panneaux",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-11-30",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-11-30",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 45,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "2°C",
+      "tempApresMidi": "5°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 3,
+      "ouvriersSummary": "TEGEC (ST NONET) : 3 hommes (Total : 3)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 3
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Coffrage compensation voile V01, réglage panneaux, montage du premier arceau",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-12-01",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-12-01",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 46,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "-1°C",
+      "tempApresMidi": "4°C",
+      "meteo": "Grêle",
+      "etatAtmo": [
+        "Grêle"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 3,
+      "ouvriersSummary": "TEGEC (ST NONET) : 3 hommes (Total : 3)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 3
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Calage du premier arceau, montage des quatre premières tours",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "60 litres mazout groupe électrogène NONET",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-12-02",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-12-02",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 47,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "3°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 3,
+      "ouvriersSummary": "TEGEC (ST NONET) : 3 hommes (Total : 3)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 3
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Montage et calage du deuxième arceau, montage deuxième étage des tours",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "60 litres mazout groupe électrogène NONET",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    },
+    {
+      "id": "jdt-hamois-2026-12-03",
+      "projectId": "ass-21-1064-hamois",
+      "date": "2026-12-03",
+      "periodStart": "",
+      "periodEnd": "",
+      "journalNum": 48,
+      "horaireDebut": "08:00",
+      "horaireFin": "16:00",
+      "prepose": "",
+      "tempMatin": "3°C",
+      "tempApresMidi": "9°C",
+      "meteo": "Petite pluie",
+      "etatAtmo": [
+        "Pluie"
+      ],
+      "specialType": "normal",
+      "prioritySource": "manual",
+      "ouvriersCount": 4,
+      "ouvriersSummary": "TEGEC (ST NONET) : 4 hommes (Total : 4)",
+      "ouvriersList": [
+        {
+          "firme": "TEGEC (ST NONET)",
+          "metier": "Homme",
+          "nbre": 4
+        }
+      ],
+      "travaux": "[TEGEC — sous-traitant de NONET | Chantier n°26020]\n- Collecteur : Montage et calage du troisième et quatrième arceau, montage troisième et quatrième étage des tours, calage du troisième arceau",
+      "materiel": "TEGEC : 1x Manitou",
+      "materiaux": "60 litres mazout groupe électrogène NONET",
+      "essais": "",
+      "evenements": "",
+      "decisions": "",
+      "visites": "",
+      "status": "completed",
+      "sigEntrepreneur": "",
+      "sigSurveillant": "",
+      "signedControleurAt": "",
+      "signedControleurName": "",
+      "signedControleurHash": "",
+      "signedControleurMethod": "",
+      "signedControleurEidVerified": false
+    }
+  ]
+}
