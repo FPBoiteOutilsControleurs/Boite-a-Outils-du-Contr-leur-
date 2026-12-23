@@ -4393,7 +4393,6 @@ export default function App() {
           : {}),
         updatedAt: serverTimestamp(),
       };
-      let compatTried = false;
       try {
         await updateDoc(updateDocRef, updateFields);
       } catch (primaryErr) {
@@ -4538,8 +4537,57 @@ export default function App() {
               return JSON.stringify(pv ?? null) !== JSON.stringify(rv ?? null);
             })
           : [];
+        const badFields: string[] = [];
+        const checkStr = (obj: Record<string, unknown>, key: string, maxLen: number, prefix: string) => {
+          const v = obj[key];
+          if (v === undefined) return;
+          if (typeof v !== 'string') badFields.push(`${prefix}${key}:type`);
+          else if (v.length > maxLen) badFields.push(`${prefix}${key}:len=${v.length}>${maxLen}`);
+        };
+        const merged: Record<string, unknown> = { ...(rawData || {}), ...patch };
+        if (rawData) {
+          checkStr(merged, 'prepose', 120, '');
+          checkStr(merged, 'tempMatin', 20, '');
+          checkStr(merged, 'tempApresMidi', 20, '');
+          checkStr(merged, 'meteo', 200, '');
+          checkStr(merged, 'ouvriersSummary', 1000, '');
+          checkStr(merged, 'travaux', 5000, '');
+          checkStr(merged, 'materiel', 2000, '');
+          checkStr(merged, 'materiaux', 2000, '');
+          checkStr(merged, 'essais', 2000, '');
+          checkStr(merged, 'evenements', 2000, '');
+          checkStr(merged, 'decisions', 2000, '');
+          checkStr(merged, 'visites', 1000, '');
+          checkStr(merged, 'sigEntrepreneur', 120, '');
+          checkStr(merged, 'sigSurveillant', 120, '');
+          checkStr(merged, 'signedControleurAt', 40, '');
+          checkStr(merged, 'signedControleurName', 120, '');
+          checkStr(merged, 'signedControleurHash', 128, '');
+          checkStr(merged, 'signedControleurCertSubject', 160, '');
+          checkStr(merged, 'signedControleurCertIssuer', 160, '');
+          checkStr(merged, 'signedControleurCertSerial', 80, '');
+          checkStr(merged, 'signedControleurCertThumbprint', 64, '');
+          checkStr(merged, 'signedControleurCertValidTo', 40, '');
+          checkStr(merged, 'signedControleurPdfSha256', 64, '');
+          const dt = merged.date;
+          if (typeof dt !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dt)) badFields.push(`date:${String(dt)}`);
+          for (const hk of ['horaireDebut', 'horaireFin']) {
+            const hv = merged[hk];
+            if (typeof hv !== 'string' || (hv !== '' && !/^[0-9]{2}:[0-9]{2}$/.test(hv))) badFields.push(`${hk}:${String(hv)}`);
+          }
+          for (const dk of ['periodStart', 'periodEnd']) {
+            const dv = merged[dk];
+            if (dv !== undefined && (typeof dv !== 'string' || (dv !== '' && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dv)))) badFields.push(`${dk}:${String(dv)}`);
+          }
+          const mth = merged.signedControleurMethod;
+          if (mth !== undefined && !['', 'internal-sha256', 'eid-pdf'].includes(String(mth))) badFields.push(`method:${String(mth)}`);
+          const ev = merged.signedControleurEidVerified;
+          if (ev !== undefined && typeof ev !== 'boolean') badFields.push(`eidVerified:${typeof ev}`);
+          const pr = merged.projectId;
+          if (typeof pr !== 'string' || pr.includes('/') || pr.length < 1 || pr.length > 128) badFields.push(`projectId:${String(pr)}`);
+        }
         const baseMsg = error instanceof Error ? error.message : String(error);
-        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],diff=[${diffKeys.slice(0, 12).join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},pAtmo=${cleanPatchAtmo.length},pOuv=${cleanPatchOuvriers.length},exSig=[${exSigKeys.join(',')}],exStatus=${String(rawData?.status ?? '')},pStatus=${String(patch.status ?? '')},exPrio=${String(rawData?.prioritySource ?? '')},compat=${compatTried},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
+        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],badFields=[${badFields.join(',')}],diff=[${diffKeys.slice(0, 12).join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},pAtmo=${cleanPatchAtmo.length},pOuv=${cleanPatchOuvriers.length},exSig=[${exSigKeys.join(',')}],exStatus=${String(rawData?.status ?? '')},pStatus=${String(patch.status ?? '')},exPrio=${String(rawData?.prioritySource ?? '')},compat=${compatTried},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
         enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
       } catch {
         // fallback to original error
