@@ -4171,6 +4171,9 @@ export default function App() {
         }))
       : [];
     let compatTried = false;
+    let lastSentFields: Record<string, unknown> = {};
+    const compatDeletedKeys: string[] = [];
+    let primaryErrMsg = '';
     try {
       const updateDocRef = doc(db, 'controllers', uid, 'jdtEntries', id);
       const updateFields: Record<string, unknown> = {
@@ -4393,11 +4396,16 @@ export default function App() {
           : {}),
         updatedAt: serverTimestamp(),
       };
+      lastSentFields = updateFields;
       try {
         await updateDoc(updateDocRef, updateFields);
       } catch (primaryErr) {
+        primaryErrMsg =
+          primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
         if (isFirestorePermissionError(primaryErr)) {
-          const freshSnap = await getDoc(updateDocRef).catch(() => null);
+          const freshSnap = await getDocFromServer(updateDocRef)
+            .catch(() => getDoc(updateDocRef))
+            .catch(() => null);
           const freshData =
             freshSnap && freshSnap.exists()
               ? (freshSnap.data() as Record<string, unknown>)
@@ -4427,6 +4435,7 @@ export default function App() {
               }
               if (freshOuv.length > 0) {
                 compatFields.ouvriersList = deleteField();
+                compatDeletedKeys.push('ouvriersList');
               } else {
                 delete compatFields.ouvriersList;
               }
@@ -4447,10 +4456,12 @@ export default function App() {
               }
               if (freshAtmo.length > 0) {
                 compatFields.etatAtmo = deleteField();
+                compatDeletedKeys.push('etatAtmo');
               } else {
                 delete compatFields.etatAtmo;
               }
             }
+            lastSentFields = compatFields;
             await updateDoc(updateDocRef, compatFields);
           } else {
             throw primaryErr;
@@ -4464,14 +4475,22 @@ export default function App() {
       let enrichedError: unknown = error;
       try {
         const docRef = doc(db, 'controllers', uid, 'jdtEntries', id);
-        const [docSnap, ctrlSnap, projSnap] = await Promise.all([
-          getDoc(docRef).catch(() => null),
-          getDoc(doc(db, 'controllers', uid)).catch(() => null),
+        let srvErr = '';
+        const srvDocSnap = await getDocFromServer(docRef).catch((e: unknown) => {
+          srvErr = e instanceof Error ? e.message : String(e);
+          return null;
+        });
+        const [docSnap, ctrlSnap, projSnap, tokenRes] = await Promise.all([
+          srvDocSnap ? Promise.resolve(srvDocSnap) : getDoc(docRef).catch(() => null),
+          getDocFromServer(doc(db, 'controllers', uid))
+            .catch(() => getDoc(doc(db, 'controllers', uid)))
+            .catch(() => null),
           targetProjectId === 'general'
             ? Promise.resolve(null)
-            : getDoc(doc(db, 'controllers', uid, 'projects', targetProjectId)).catch(
-                () => null
-              ),
+            : getDocFromServer(doc(db, 'controllers', uid, 'projects', targetProjectId))
+                .catch(() => getDoc(doc(db, 'controllers', uid, 'projects', targetProjectId)))
+                .catch(() => null),
+          auth.currentUser?.getIdTokenResult().catch(() => null) ?? Promise.resolve(null),
         ]);
         const allowedKeys = new Set([
           'ownerUid', 'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
@@ -4500,13 +4519,24 @@ export default function App() {
           'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
           'createdAt', 'updatedAt',
         ];
-        const rawData = docSnap && docSnap.exists() ? (docSnap.data() as Record<string, unknown>) : null;
+        const rawData =
+          docSnap && docSnap.exists() ? (docSnap.data() as Record<string, unknown>) : null;
+        const postDoc: Record<string, unknown> = { ...(rawData || {}) };
+        for (const [k, v] of Object.entries(lastSentFields)) {
+          if (compatDeletedKeys.includes(k)) {
+            delete postDoc[k];
+          } else {
+            postDoc[k] = v;
+          }
+        }
         const extraKeys = rawData
           ? Object.keys(rawData).filter((k) => !allowedKeys.has(k))
           : [];
+        const postExtraKeys = Object.keys(postDoc).filter((k) => !allowedKeys.has(k));
         const missingKeys = rawData
           ? requiredKeys.filter((k) => !(k in rawData))
           : [];
+        const postMissingKeys = requiredKeys.filter((k) => !(k in postDoc));
         const hasCreatedAtTs = Boolean(
           rawData &&
             rawData.createdAt &&
@@ -4529,65 +4559,162 @@ export default function App() {
                 rawData[k] !== undefined
             )
           : [];
-        const diffKeys = rawData
-          ? Object.keys(patch).filter((k) => {
-              if (k === 'id' || k === 'updatedAt' || k === 'createdAt') return false;
-              const pv = (patch as Record<string, unknown>)[k];
-              const rv = rawData[k];
-              return JSON.stringify(pv ?? null) !== JSON.stringify(rv ?? null);
-            })
-          : [];
+        const sentKeys = Object.keys(lastSentFields);
         const badFields: string[] = [];
-        const checkStr = (obj: Record<string, unknown>, key: string, maxLen: number, prefix: string) => {
-          const v = obj[key];
-          if (v === undefined) return;
-          if (typeof v !== 'string') badFields.push(`${prefix}${key}:type`);
-          else if (v.length > maxLen) badFields.push(`${prefix}${key}:len=${v.length}>${maxLen}`);
-        };
-        const merged: Record<string, unknown> = { ...(rawData || {}), ...patch };
-        if (rawData) {
-          checkStr(merged, 'prepose', 120, '');
-          checkStr(merged, 'tempMatin', 20, '');
-          checkStr(merged, 'tempApresMidi', 20, '');
-          checkStr(merged, 'meteo', 200, '');
-          checkStr(merged, 'ouvriersSummary', 1000, '');
-          checkStr(merged, 'travaux', 5000, '');
-          checkStr(merged, 'materiel', 2000, '');
-          checkStr(merged, 'materiaux', 2000, '');
-          checkStr(merged, 'essais', 2000, '');
-          checkStr(merged, 'evenements', 2000, '');
-          checkStr(merged, 'decisions', 2000, '');
-          checkStr(merged, 'visites', 1000, '');
-          checkStr(merged, 'sigEntrepreneur', 120, '');
-          checkStr(merged, 'sigSurveillant', 120, '');
-          checkStr(merged, 'signedControleurAt', 40, '');
-          checkStr(merged, 'signedControleurName', 120, '');
-          checkStr(merged, 'signedControleurHash', 128, '');
-          checkStr(merged, 'signedControleurCertSubject', 160, '');
-          checkStr(merged, 'signedControleurCertIssuer', 160, '');
-          checkStr(merged, 'signedControleurCertSerial', 80, '');
-          checkStr(merged, 'signedControleurCertThumbprint', 64, '');
-          checkStr(merged, 'signedControleurCertValidTo', 40, '');
-          checkStr(merged, 'signedControleurPdfSha256', 64, '');
-          const dt = merged.date;
-          if (typeof dt !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dt)) badFields.push(`date:${String(dt)}`);
+        const utf8Len = (s: string) => new TextEncoder().encode(s).length;
+        const checkAllRules = (obj: Record<string, unknown>, prefix: string) => {
+          const checkStr = (key: string, maxLen: number) => {
+            if (!(key in obj)) return;
+            const v = obj[key];
+            if (typeof v !== 'string') {
+              badFields.push(`${prefix}${key}:type=${v === null ? 'null' : typeof v}`);
+              return;
+            }
+            const cp = Array.from(v).length;
+            const b = utf8Len(v);
+            if (cp > maxLen || b > maxLen) {
+              badFields.push(`${prefix}${key}:cp=${cp}/b=${b}>${maxLen}`);
+            }
+          };
+          checkStr('prepose', 120);
+          checkStr('tempMatin', 20);
+          checkStr('tempApresMidi', 20);
+          checkStr('meteo', 200);
+          checkStr('ouvriersSummary', 1000);
+          checkStr('travaux', 5000);
+          checkStr('materiel', 2000);
+          checkStr('materiaux', 2000);
+          checkStr('essais', 2000);
+          checkStr('evenements', 2000);
+          checkStr('decisions', 2000);
+          checkStr('visites', 1000);
+          checkStr('sigEntrepreneur', 120);
+          checkStr('sigSurveillant', 120);
+          checkStr('signedControleurAt', 40);
+          checkStr('signedControleurName', 120);
+          checkStr('signedControleurHash', 128);
+          checkStr('signedControleurCertSubject', 160);
+          checkStr('signedControleurCertIssuer', 160);
+          checkStr('signedControleurCertSerial', 80);
+          checkStr('signedControleurCertThumbprint', 64);
+          checkStr('signedControleurCertValidTo', 40);
+          checkStr('signedControleurPdfSha256', 64);
+          checkStr('signedLecteurAt', 40);
+          checkStr('signedLecteurName', 120);
+          checkStr('signedLecteurHash', 128);
+          checkStr('signedLecteurCertSubject', 160);
+          checkStr('signedLecteurCertIssuer', 160);
+          checkStr('signedLecteurCertSerial', 80);
+          checkStr('signedLecteurCertThumbprint', 64);
+          checkStr('signedLecteurCertValidTo', 40);
+          const dt = obj.date;
+          if (typeof dt !== 'string' || dt.length !== 10 || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dt)) {
+            badFields.push(`${prefix}date:${String(dt)}`);
+          }
           for (const hk of ['horaireDebut', 'horaireFin']) {
-            const hv = merged[hk];
-            if (typeof hv !== 'string' || (hv !== '' && !/^[0-9]{2}:[0-9]{2}$/.test(hv))) badFields.push(`${hk}:${String(hv)}`);
+            const hv = obj[hk];
+            if (typeof hv !== 'string' || hv.length > 5 || (hv !== '' && !/^[0-9]{2}:[0-9]{2}$/.test(hv))) {
+              badFields.push(`${prefix}${hk}:${String(hv)}`);
+            }
           }
           for (const dk of ['periodStart', 'periodEnd']) {
-            const dv = merged[dk];
-            if (dv !== undefined && (typeof dv !== 'string' || (dv !== '' && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dv)))) badFields.push(`${dk}:${String(dv)}`);
+            if (dk in obj) {
+              const dv = obj[dk];
+              if (typeof dv !== 'string' || (dv !== '' && (dv.length !== 10 || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dv)))) {
+                badFields.push(`${prefix}${dk}:${String(dv)}`);
+              }
+            }
           }
-          const mth = merged.signedControleurMethod;
-          if (mth !== undefined && !['', 'internal-sha256', 'eid-pdf'].includes(String(mth))) badFields.push(`method:${String(mth)}`);
-          const ev = merged.signedControleurEidVerified;
-          if (ev !== undefined && typeof ev !== 'boolean') badFields.push(`eidVerified:${typeof ev}`);
-          const pr = merged.projectId;
-          if (typeof pr !== 'string' || pr.includes('/') || pr.length < 1 || pr.length > 128) badFields.push(`projectId:${String(pr)}`);
+          const jn = obj.journalNum;
+          if (typeof jn !== 'number' || !Number.isFinite(jn) || jn < 0 || jn > 100000) {
+            badFields.push(`${prefix}journalNum:${typeof jn}=${String(jn)}`);
+          }
+          const oc = obj.ouvriersCount;
+          if (typeof oc !== 'number' || !Number.isFinite(oc) || oc < 0 || oc > 5000) {
+            badFields.push(`${prefix}ouvriersCount:${typeof oc}=${String(oc)}`);
+          }
+          const st = obj.specialType;
+          if (!['normal', 'intemperie', 'conge', 'statage', 'ferie'].includes(String(st))) {
+            badFields.push(`${prefix}specialType:${typeof st}=${String(st)}`);
+          }
+          const ps = obj.prioritySource;
+          if (!['manual', 'feuille-delai'].includes(String(ps))) {
+            badFields.push(`${prefix}prioritySource:${typeof ps}=${String(ps)}`);
+          }
+          const stu = obj.status;
+          if (!['draft', 'completed', 'signed'].includes(String(stu))) {
+            badFields.push(`${prefix}status:${typeof stu}=${String(stu)}`);
+          }
+          for (const mk of ['signedControleurMethod', 'signedLecteurMethod']) {
+            if (mk in obj) {
+              const mv = obj[mk];
+              if (typeof mv !== 'string' || !['', 'internal-sha256', 'eid-pdf'].includes(mv)) {
+                badFields.push(`${prefix}${mk}:${typeof mv}=${String(mv)}`);
+              }
+            }
+          }
+          for (const bk of ['signedControleurEidVerified', 'signedLecteurEidVerified']) {
+            if (bk in obj && typeof obj[bk] !== 'boolean') {
+              badFields.push(`${prefix}${bk}:${typeof obj[bk]}`);
+            }
+          }
+          const pr = obj.projectId;
+          if (typeof pr !== 'string' || pr.includes('/') || pr.length < 1 || pr.length > 128) {
+            badFields.push(`${prefix}projectId:${typeof pr}=${String(pr)}`);
+          }
+          if ('etatAtmo' in obj) {
+            const ea = obj.etatAtmo;
+            if (!Array.isArray(ea) || ea.length > 12) {
+              badFields.push(`${prefix}etatAtmo:${Array.isArray(ea) ? `len=${ea.length}` : typeof ea}`);
+            } else {
+              ea.forEach((item, i) => {
+                if (typeof item !== 'string' || utf8Len(item) > 60) {
+                  badFields.push(`${prefix}etatAtmo[${i}]:${typeof item}=${String(item).slice(0, 20)}`);
+                }
+              });
+            }
+          }
+          if ('ouvriersList' in obj) {
+            const ol = obj.ouvriersList;
+            if (!Array.isArray(ol) || ol.length > 15) {
+              badFields.push(`${prefix}ouvriersList:${Array.isArray(ol) ? `len=${ol.length}` : typeof ol}`);
+            } else {
+              ol.forEach((row, i) => {
+                if (!row || typeof row !== 'object' || Array.isArray(row)) {
+                  badFields.push(`${prefix}ouvriersList[${i}]:type=${typeof row}`);
+                  return;
+                }
+                const rk = Object.keys(row as Record<string, unknown>);
+                const extraR = rk.filter((x) => !['firme', 'metier', 'nbre'].includes(x));
+                const missR = ['firme', 'metier', 'nbre'].filter((x) => !rk.includes(x));
+                if (extraR.length || missR.length) {
+                  badFields.push(`${prefix}ouv[${i}]:extra=${extraR.join('/')},miss=${missR.join('/')}`);
+                }
+                const rr = row as Record<string, unknown>;
+                if (typeof rr.firme !== 'string' || utf8Len(rr.firme) > 120) {
+                  badFields.push(`${prefix}ouv[${i}].firme:${typeof rr.firme}`);
+                }
+                if (typeof rr.metier !== 'string' || utf8Len(rr.metier) > 120) {
+                  badFields.push(`${prefix}ouv[${i}].metier:${typeof rr.metier}`);
+                }
+                if (typeof rr.nbre !== 'number' || !Number.isFinite(rr.nbre) || rr.nbre < 0 || rr.nbre > 5000) {
+                  badFields.push(`${prefix}ouv[${i}].nbre:${typeof rr.nbre}=${String(rr.nbre)}`);
+                }
+              });
+            }
+          }
+        };
+        if (rawData) {
+          checkAllRules(rawData, 'ex:');
+          checkAllRules(postDoc, 'post:');
         }
+        const tokVer = tokenRes ? String(tokenRes.claims?.email_verified ?? 'missing') : 'err';
+        const tokEmail = tokenRes ? String(tokenRes.claims?.email ?? 'missing') : 'err';
+        const rawNullKeys = rawData
+          ? Object.keys(rawData).filter((k) => rawData[k] === null)
+          : [];
         const baseMsg = error instanceof Error ? error.message : String(error);
-        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],badFields=[${badFields.join(',')}],diff=[${diffKeys.slice(0, 12).join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},pAtmo=${cleanPatchAtmo.length},pOuv=${cleanPatchOuvriers.length},exSig=[${exSigKeys.join(',')}],exStatus=${String(rawData?.status ?? '')},pStatus=${String(patch.status ?? '')},exPrio=${String(rawData?.prioritySource ?? '')},compat=${compatTried},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
+        const diag = `srvOk=${Boolean(srvDocSnap)},srvErr=${srvErr.slice(0, 80)},tokVer=${tokVer},tokEmail=${tokEmail},docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],postExtra=[${postExtraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],postMiss=[${postMissingKeys.join(',')}],nullKeys=[${rawNullKeys.join(',')}],badFields=[${badFields.join(',')}],sent=[${sentKeys.join(',')}],del=[${compatDeletedKeys.join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},exSig=[${exSigKeys.join(',')}],compat=${compatTried},primErr=${primaryErrMsg.slice(0, 60)},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)},projMatch=${rawData ? rawData.projectId === targetProjectId : 'na'},exProj=${String(rawData?.projectId ?? '')},tgtProj=${targetProjectId}`;
         enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
       } catch {
         // fallback to original error

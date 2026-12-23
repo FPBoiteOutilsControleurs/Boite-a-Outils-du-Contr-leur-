@@ -1,0 +1,1484 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Filet de sécurité global : refus par défaut
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitives de validation et d'identité
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeDocRefId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/].*');
+    }
+
+    function isValidEmailDocId(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 254
+        && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isRootAdmin() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'pirquinfabien@gmail.com',
+          'fabien.pirquin@inasep.be'
+        ];
+    }
+
+    function hasAccessDoc() {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/accessControl/$(request.auth.token.email.lower()));
+    }
+
+    function accessDocData() {
+      return get(/databases/$(database)/documents/accessControl/$(request.auth.token.email.lower())).data;
+    }
+
+    function isAdmin() {
+      return isRootAdmin();
+    }
+
+    function isAuthorizedBocUser() {
+      return isRootAdmin() || (
+        hasAccessDoc()
+        && accessDocData().enabled == true
+        && accessDocData().role in ['admin', 'controller']
+      );
+    }
+
+    function isControllerOwner(controllerId) {
+      return isAuthorizedBocUser() && isValidId(controllerId) && request.auth.uid == controllerId;
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https?://.*')
+      );
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalDateStr(val) {
+      return val is string && (val == '' || isValidDateStr(val));
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() <= 5 && (val == '' || val.matches('^[0-9]{2}:[0-9]{2}$'));
+    }
+
+    function isValidEmailAddress(val) {
+      return val is string && val.size() >= 3 && val.size() <= 254 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidCalendarInviteEmails(arr) {
+      return arr is list
+        && arr.size() <= 3
+        && (arr.size() == 0 || (
+          (arr.size() < 1 || isValidEmailAddress(arr[0]))
+          && (arr.size() < 2 || isValidEmailAddress(arr[1]))
+          && (arr.size() < 3 || isValidEmailAddress(arr[2]))
+        ));
+    }
+
+    function isValidStandbyPeriod(p) {
+      return p is map
+        && p.keys().hasAll(['id', 'kind', 'startDate', 'endDate', 'resumeDate', 'note'])
+        && p.keys().hasOnly(['id', 'kind', 'startDate', 'endDate', 'resumeDate', 'note'])
+        && isValidId(p.id)
+        && p.kind in ['standby', 'jc']
+        && isValidOptionalDateStr(p.startDate)
+        && isValidOptionalDateStr(p.endDate)
+        && isValidOptionalDateStr(p.resumeDate)
+        && p.note is string && p.note.size() <= 200;
+    }
+
+    function isValidStandbyPeriods(arr) {
+      return arr is list
+        && arr.size() <= 20
+        && (arr.size() == 0 || (
+          (arr.size() < 1 || isValidStandbyPeriod(arr[0]))
+          && (arr.size() < 2 || isValidStandbyPeriod(arr[1]))
+          && (arr.size() < 3 || isValidStandbyPeriod(arr[2]))
+          && (arr.size() < 4 || isValidStandbyPeriod(arr[3]))
+          && (arr.size() < 5 || isValidStandbyPeriod(arr[4]))
+          && (arr.size() < 6 || isValidStandbyPeriod(arr[5]))
+          && (arr.size() < 7 || isValidStandbyPeriod(arr[6]))
+          && (arr.size() < 8 || isValidStandbyPeriod(arr[7]))
+          && (arr.size() < 9 || isValidStandbyPeriod(arr[8]))
+          && (arr.size() < 10 || isValidStandbyPeriod(arr[9]))
+          && (arr.size() < 11 || isValidStandbyPeriod(arr[10]))
+          && (arr.size() < 12 || isValidStandbyPeriod(arr[11]))
+          && (arr.size() < 13 || isValidStandbyPeriod(arr[12]))
+          && (arr.size() < 14 || isValidStandbyPeriod(arr[13]))
+          && (arr.size() < 15 || isValidStandbyPeriod(arr[14]))
+          && (arr.size() < 16 || isValidStandbyPeriod(arr[15]))
+          && (arr.size() < 17 || isValidStandbyPeriod(arr[16]))
+          && (arr.size() < 18 || isValidStandbyPeriod(arr[17]))
+          && (arr.size() < 19 || isValidStandbyPeriod(arr[18]))
+          && (arr.size() < 20 || isValidStandbyPeriod(arr[19]))
+        ));
+    }
+
+    function isValidEtatAtmo(arr) {
+      return arr is list
+        && arr.size() <= 12
+        && (arr.size() == 0 || (
+          (arr.size() < 1 || (arr[0] is string && arr[0].size() <= 60))
+          && (arr.size() < 2 || (arr[1] is string && arr[1].size() <= 60))
+          && (arr.size() < 3 || (arr[2] is string && arr[2].size() <= 60))
+          && (arr.size() < 4 || (arr[3] is string && arr[3].size() <= 60))
+          && (arr.size() < 5 || (arr[4] is string && arr[4].size() <= 60))
+          && (arr.size() < 6 || (arr[5] is string && arr[5].size() <= 60))
+          && (arr.size() < 7 || (arr[6] is string && arr[6].size() <= 60))
+          && (arr.size() < 8 || (arr[7] is string && arr[7].size() <= 60))
+          && (arr.size() < 9 || (arr[8] is string && arr[8].size() <= 60))
+          && (arr.size() < 10 || (arr[9] is string && arr[9].size() <= 60))
+          && (arr.size() < 11 || (arr[10] is string && arr[10].size() <= 60))
+          && (arr.size() < 12 || (arr[11] is string && arr[11].size() <= 60))
+        ));
+    }
+
+    function isValidOuvrierRow(r) {
+      return r is map
+        && r.keys().hasAll(['firme', 'metier', 'nbre'])
+        && r.keys().hasOnly(['firme', 'metier', 'nbre'])
+        && r.firme is string && r.firme.size() <= 120
+        && r.metier is string && r.metier.size() <= 120
+        && r.nbre is number && r.nbre >= 0 && r.nbre <= 5000;
+    }
+
+    function isValidOuvriersList(arr) {
+      return arr is list
+        && arr.size() <= 15
+        && (arr.size() == 0 || (
+          (arr.size() < 1 || isValidOuvrierRow(arr[0]))
+          && (arr.size() < 2 || isValidOuvrierRow(arr[1]))
+          && (arr.size() < 3 || isValidOuvrierRow(arr[2]))
+          && (arr.size() < 4 || isValidOuvrierRow(arr[3]))
+          && (arr.size() < 5 || isValidOuvrierRow(arr[4]))
+          && (arr.size() < 6 || isValidOuvrierRow(arr[5]))
+          && (arr.size() < 7 || isValidOuvrierRow(arr[6]))
+          && (arr.size() < 8 || isValidOuvrierRow(arr[7]))
+          && (arr.size() < 9 || isValidOuvrierRow(arr[8]))
+          && (arr.size() < 10 || isValidOuvrierRow(arr[9]))
+          && (arr.size() < 11 || isValidOuvrierRow(arr[10]))
+          && (arr.size() < 12 || isValidOuvrierRow(arr[11]))
+          && (arr.size() < 13 || isValidOuvrierRow(arr[12]))
+          && (arr.size() < 14 || isValidOuvrierRow(arr[13]))
+          && (arr.size() < 15 || isValidOuvrierRow(arr[14]))
+        ));
+    }
+
+    function controllerDocExists(controllerId) {
+      return exists(/databases/$(database)/documents/controllers/$(controllerId));
+    }
+
+    function validProjectRef(controllerId, projectId) {
+      return isSafeDocRefId(projectId) && (
+        projectId == 'general' ||
+        exists(/databases/$(database)/documents/controllers/$(controllerId)/projects/$(projectId))
+      );
+    }
+
+    function strictProjectExists(controllerId, projectId) {
+      return isSafeDocRefId(projectId)
+        && exists(/databases/$(database)/documents/controllers/$(controllerId)/projects/$(projectId));
+    }
+
+    // 3. Schémas de validation (Anti-Update-Gap)
+    function isValidAccessControlEntry(data, emailId) {
+      return data.keys().hasAll([
+          'email', 'displayName', 'role', 'enabled',
+          'allowJtd', 'allowInasep', 'allowSitesnap',
+          'updatedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'email', 'displayName', 'role', 'enabled',
+          'allowJtd', 'allowInasep', 'allowSitesnap',
+          'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
+          'updatedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.email is string && data.email == emailId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'controller']
+        && (
+          (emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'] && data.role == 'admin' && data.enabled == true)
+          || (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be']) && data.role == 'controller')
+        )
+        && data.enabled is bool
+        && data.allowJtd is bool
+        && data.allowInasep is bool
+        && data.allowSitesnap is bool
+        && (!('allowRemarques' in data) || data.allowRemarques is bool)
+        && (!('allowSuiteprog' in data) || data.allowSuiteprog is bool)
+        && (!('allowPlanning' in data) || data.allowPlanning is bool)
+        && (!('allowTodo' in data) || data.allowTodo is bool)
+        && (!('allowCalendar' in data) || data.allowCalendar is bool)
+        && (!('allowNotes' in data) || data.allowNotes is bool)
+        && isValidEmailAddress(data.updatedByEmail)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidControllerProfile(data, controllerId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'jtdUrl', 'inasepUrl', 'sitesnapUrl', 'linksLocked', 'boundAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'jtdUrl', 'inasepUrl', 'sitesnapUrl', 'linksLocked', 'calendarInviteEmails', 'boundAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == controllerId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && request.auth.token.email is string && data.email == request.auth.token.email
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isValidOptionalUrl(data.jtdUrl)
+        && isValidOptionalUrl(data.inasepUrl)
+        && isValidOptionalUrl(data.sitesnapUrl)
+        && data.linksLocked is bool
+        && (!('calendarInviteEmails' in data) || isValidCalendarInviteEmails(data.calendarInviteEmails))
+        && data.boundAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'code', 'name', 'commune', 'color',
+          'marcheTotalReviseEur', 'cumulEaValidesEur', 'eaEnCoursEur', 'eaEnCoursCoche', 'delaiRestantJours',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'code', 'name', 'commune', 'color',
+          'marcheTotalReviseEur', 'cumulEaValidesEur', 'eaEnCoursEur', 'eaEnCoursCoche', 'delaiRestantJours',
+          'startDate', 'contractualEndDate', 'estimatedEndDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.commune is string && data.commune.size() >= 1 && data.commune.size() <= 100
+        && isValidHexColor(data.color)
+        && data.marcheTotalReviseEur is number && data.marcheTotalReviseEur >= 0
+        && data.cumulEaValidesEur is number && data.cumulEaValidesEur >= 0
+        && data.eaEnCoursEur is number && data.eaEnCoursEur >= 0
+        && data.eaEnCoursCoche is bool
+        && data.delaiRestantJours is number && data.delaiRestantJours >= -3650 && data.delaiRestantJours <= 10000
+        && (!('startDate' in data) || isValidDateStr(data.startDate))
+        && (!('contractualEndDate' in data) || isValidDateStr(data.contractualEndDate))
+        && (!('estimatedEndDate' in data) || isValidDateStr(data.estimatedEndDate))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTodo(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'title', 'priority', 'done', 'dueDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'title', 'details', 'priority', 'done', 'dueDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && (!('details' in data) || (data.details is string && data.details.size() <= 1000))
+        && data.priority in ['Haute', 'Normale', 'Basse']
+        && data.done is bool
+        && data.dueDate is string && data.dueDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarEntry(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'date', 'title', 'details', 'entryType', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'date', 'title', 'details',
+          'startTime', 'durationMinutes', 'allDay', 'location',
+          'entryType', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && isValidDateStr(data.date)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.details is string && data.details.size() <= 600
+        && (!('startTime' in data) || (data.startTime is string && data.startTime.size() <= 5))
+        && (!('durationMinutes' in data) || (data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 1440))
+        && (!('allDay' in data) || data.allDay is bool)
+        && (!('location' in data) || (data.location is string && data.location.size() <= 160))
+        && data.entryType in ['Annotation', 'Intempérie', 'JC']
+        && data.source in ['boc', 'project-controler']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotebook(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'title', 'content', 'pinned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'title', 'content', 'color', 'pinned', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.content is string && data.content.size() <= 25000
+        && (!('color' in data) || isValidHexColor(data.color))
+        && data.pinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcDossierMeta(data, controllerId, docProjectId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'uniteDelai', 'baseDelai', 'tvaRate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'entrepriseNom', 'entrepriseAdresse', 'adresseChantier',
+          'preposeSurveillance', 'horaireDebut', 'horaireFin', 'osDate', 'baseDelai',
+          'uniteDelai', 'dateMes', 'tvaRate', 'notesAdmin',
+          'references', 'pseudo', 'mo', 'auteur', 'controleur',
+          'jdtStatus', 'standbySince', 'closedAt', 'mesDuree', 'mesUnite',
+          'finCalendrier', 'compteurTroncons', 'ordreTroncons', 'standbyPeriods',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.projectId is string && data.projectId == docProjectId && isSafeDocRefId(data.projectId)
+        && (!('entrepriseNom' in data) || (data.entrepriseNom is string && data.entrepriseNom.size() <= 160))
+        && (!('entrepriseAdresse' in data) || (data.entrepriseAdresse is string && data.entrepriseAdresse.size() <= 240))
+        && (!('adresseChantier' in data) || (data.adresseChantier is string && data.adresseChantier.size() <= 240))
+        && (!('preposeSurveillance' in data) || (data.preposeSurveillance is string && data.preposeSurveillance.size() <= 120))
+        && (!('horaireDebut' in data) || isValidTimeStr(data.horaireDebut))
+        && (!('horaireFin' in data) || isValidTimeStr(data.horaireFin))
+        && (!('osDate' in data) || isValidOptionalDateStr(data.osDate))
+        && data.baseDelai is number && data.baseDelai >= 0 && data.baseDelai <= 10000
+        && data.uniteDelai in ['JO', 'JC']
+        && (!('dateMes' in data) || isValidOptionalDateStr(data.dateMes))
+        && data.tvaRate is number && data.tvaRate >= 0 && data.tvaRate <= 100
+        && (!('notesAdmin' in data) || (data.notesAdmin is string && data.notesAdmin.size() <= 2000))
+        && (!('references' in data) || (data.references is string && data.references.size() <= 250))
+        && (!('pseudo' in data) || (data.pseudo is string && data.pseudo.size() <= 80))
+        && (!('mo' in data) || (data.mo is string && data.mo.size() <= 180))
+        && (!('auteur' in data) || (data.auteur is string && data.auteur.size() <= 180))
+        && (!('controleur' in data) || (data.controleur is string && data.controleur.size() <= 120))
+        && (!('jdtStatus' in data) || data.jdtStatus in ['active', 'standby', 'archived'])
+        && (!('standbySince' in data) || isValidOptionalDateStr(data.standbySince))
+        && (!('closedAt' in data) || isValidOptionalDateStr(data.closedAt))
+        && (!('mesDuree' in data) || (data.mesDuree is number && data.mesDuree >= 0 && data.mesDuree <= 5000))
+        && (!('mesUnite' in data) || data.mesUnite in ['JO', 'JC'])
+        && (!('finCalendrier' in data) || isValidOptionalDateStr(data.finCalendrier))
+        && (!('compteurTroncons' in data) || (data.compteurTroncons is number && data.compteurTroncons >= 0 && data.compteurTroncons <= 100000))
+        && (!('ordreTroncons' in data) || (data.ordreTroncons is number && data.ordreTroncons >= 0 && data.ordreTroncons <= 100000))
+        && (!('standbyPeriods' in data) || isValidStandbyPeriods(data.standbyPeriods))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcBudgetLine(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'kind', 'poste', 'libelle', 'unite',
+          'qtePrevue', 'pu', 'qteRealisee', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'kind', 'poste', 'libelle', 'unite',
+          'qtePrevue', 'pu', 'qteRealisee', 'sortOrder',
+          'ref', 'code', 'remarques', 'avenantType',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.kind in ['3p', 'avenant']
+        && data.poste is string && data.poste.size() >= 1 && data.poste.size() <= 40
+        && data.libelle is string && data.libelle.size() >= 1 && data.libelle.size() <= 300
+        && data.unite is string && data.unite.size() <= 24
+        && data.qtePrevue is number && data.qtePrevue >= 0
+        && data.pu is number && data.pu >= 0
+        && data.qteRealisee is number && data.qteRealisee >= 0
+        && data.sortOrder is number && data.sortOrder >= 0
+        && (!('ref' in data) || (data.ref is string && data.ref.size() <= 80))
+        && (!('code' in data) || (data.code is string && data.code.size() <= 80))
+        && (!('remarques' in data) || (data.remarques is string && data.remarques.size() <= 2000))
+        && (!('avenantType' in data) || (data.avenantType is string && data.avenantType.size() <= 24))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcTronconCore(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'ref', 'ordreEncodage', 'de', 'a', 'long',
+          'p_amo', 'p_ava', 'sf', 'fond', 'rev', 'epExist', 'natureTuyau', 'dn', 'diamExt',
+          'milieu', 'remblaiType', 'chauxPourcent', 'd9000Type', 'fait',
+          'insp_porter', 'cet_porter', 'cet_porteeA',
+          'hasRocheux', 'rocheuxL', 'rocheuxP',
+          'hasCompact', 'compactL', 'compactP',
+          'hasRemplacement', 'remplacementL', 'remplacementP',
+          'hasBlindage', 'blindageL', 'blindageP',
+          'avecEnrobage', 'cvAmoDint', 'cvAmoH', 'cvAvaDint', 'cvAvaH',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'ref', 'ordreEncodage', 'de', 'a', 'long',
+          'p_amo', 'p_ava', 'sf', 'fond', 'rev', 'epExist', 'natureTuyau', 'dn', 'diamExt',
+          'milieu', 'remblaiType', 'chauxPourcent', 'd9000Type', 'fait',
+          'lt_force', 'insp_porter', 'insp_qte', 'cet_porter', 'cet_qte', 'cet_porteeA',
+          'hasRocheux', 'rocheuxL', 'rocheuxP',
+          'hasCompact', 'compactL', 'compactP',
+          'hasRemplacement', 'remplacementL', 'remplacementP',
+          'hasBlindage', 'blindageL', 'blindageP',
+          'avecEnrobage', 'cvAmoDint', 'cvAmoH', 'cvAvaDint', 'cvAvaH',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.ref is string && data.ref.size() >= 1 && data.ref.size() <= 40
+        && data.ordreEncodage is number && data.ordreEncodage >= 0 && data.ordreEncodage <= 100000
+        && data.de is string && data.de.size() <= 40
+        && data.a is string && data.a.size() <= 40
+        && data.long is number && data.long >= 0 && data.long <= 100000
+        && data.fait is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcTronconProfil(data) {
+      return data.p_amo is number && data.p_amo >= 0
+        && data.p_ava is number && data.p_ava >= 0
+        && data.sf is number
+        && data.fond is number
+        && data.rev is number
+        && data.epExist is number
+        && data.natureTuyau is string && data.natureTuyau.size() <= 40
+        && data.dn is number && data.dn >= 0
+        && data.diamExt is number && data.diamExt >= 0
+        && data.milieu is string && data.milieu.size() <= 40
+        && data.remblaiType is string && data.remblaiType.size() <= 60
+        && data.chauxPourcent is number && data.chauxPourcent >= 0 && data.chauxPourcent <= 100
+        && data.d9000Type is string && data.d9000Type.size() <= 40;
+    }
+
+    function isValidPcTronconMetrics(data) {
+      return (!('lt_force' in data) || (data.lt_force is number && data.lt_force >= 0))
+        && data.insp_porter is bool
+        && (!('insp_qte' in data) || (data.insp_qte is number && data.insp_qte >= 0))
+        && data.cet_porter is bool
+        && (!('cet_qte' in data) || (data.cet_qte is number && data.cet_qte >= 0))
+        && data.cet_porteeA is string && data.cet_porteeA.size() <= 32
+        && data.avecEnrobage is bool
+        && data.cvAmoDint is number
+        && data.cvAmoH is number
+        && data.cvAvaDint is number
+        && data.cvAvaH is number;
+    }
+
+    function isValidPcTronconTerrassement(data) {
+      return data.hasRocheux is bool
+        && data.rocheuxL is number
+        && data.rocheuxP is number
+        && data.hasCompact is bool
+        && data.compactL is number
+        && data.compactP is number
+        && data.hasRemplacement is bool
+        && data.remplacementL is number
+        && data.remplacementP is number
+        && data.hasBlindage is bool
+        && data.blindageL is number
+        && data.blindageP is number;
+    }
+
+    function isValidPcTroncon(data, controllerId) {
+      return isValidPcTronconCore(data, controllerId)
+        && isValidPcTronconProfil(data)
+        && isValidPcTronconMetrics(data)
+        && isValidPcTronconTerrassement(data);
+    }
+
+    function isValidPcCarnetState(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'stateType', 'key', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'stateType', 'key', 'posteId', 'libelle', 'unite',
+          'formuleTxt', 'quantite', 'qteSnapshot', 'valNum', 'valNum2', 'porteeA',
+          'coche', 'deverrouille', 'ignored', 'posteIdSnapshot', 'annotation',
+          'formuleSupplement', 'textValue', 'layerKey', 'lExpr', 'wExpr', 'eExpr',
+          'l', 'w', 'e', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.stateType in [
+          'manual_line', 'statut_ligne', 'override', 'cv_auto',
+          'voirie_config', 'demolition_config', 'observation_override',
+          'justif_cumul', 'ea_detail', 'check_cv'
+        ]
+        && data.key is string && data.key.size() >= 1 && data.key.size() <= 140
+        && (!('posteId' in data) || (data.posteId is string && data.posteId.size() <= 80))
+        && (!('libelle' in data) || (data.libelle is string && data.libelle.size() <= 300))
+        && (!('unite' in data) || (data.unite is string && data.unite.size() <= 24))
+        && (!('formuleTxt' in data) || (data.formuleTxt is string && data.formuleTxt.size() <= 600))
+        && (!('quantite' in data) || data.quantite is number)
+        && (!('qteSnapshot' in data) || data.qteSnapshot is number)
+        && (!('valNum' in data) || data.valNum is number)
+        && (!('valNum2' in data) || data.valNum2 is number)
+        && (!('porteeA' in data) || (data.porteeA is string && data.porteeA.size() <= 32))
+        && (!('coche' in data) || data.coche is bool)
+        && (!('deverrouille' in data) || data.deverrouille is bool)
+        && (!('ignored' in data) || data.ignored is bool)
+        && (!('posteIdSnapshot' in data) || (data.posteIdSnapshot is string && data.posteIdSnapshot.size() <= 80))
+        && (!('annotation' in data) || (data.annotation is string && data.annotation.size() <= 500))
+        && (!('formuleSupplement' in data) || (data.formuleSupplement is string && data.formuleSupplement.size() <= 500))
+        && (!('textValue' in data) || (data.textValue is string && data.textValue.size() <= 1000))
+        && (!('layerKey' in data) || (data.layerKey is string && data.layerKey.size() <= 60))
+        && (!('lExpr' in data) || (data.lExpr is string && data.lExpr.size() <= 120))
+        && (!('wExpr' in data) || (data.wExpr is string && data.wExpr.size() <= 120))
+        && (!('eExpr' in data) || (data.eExpr is string && data.eExpr.size() <= 120))
+        && (!('l' in data) || data.l is number)
+        && (!('w' in data) || data.w is number)
+        && (!('e' in data) || data.e is number)
+        && (!('sortOrder' in data) || (data.sortOrder is number && data.sortOrder >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcMeasurement(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'troncon', 'quantite', 'date', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'lineId', 'poste', 'troncon',
+          'longueur', 'largeur', 'hauteur', 'quantite', 'date', 'note',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && (!('lineId' in data) || (data.lineId is string && data.lineId.size() <= 128))
+        && (!('poste' in data) || (data.poste is string && data.poste.size() <= 40))
+        && data.troncon is string && data.troncon.size() >= 1 && data.troncon.size() <= 160
+        && (!('longueur' in data) || (data.longueur is number && data.longueur >= 0))
+        && (!('largeur' in data) || (data.largeur is number && data.largeur >= 0))
+        && (!('hauteur' in data) || (data.hauteur is number && data.hauteur >= 0))
+        && data.quantite is number && data.quantite >= 0
+        && isValidOptionalDateStr(data.date)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcEaStatement(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'numero', 'date', 'montant', 'statut', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'numero', 'indice', 'date', 'montant', 'statut', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.numero is number && data.numero >= 1 && data.numero <= 10000
+        && (!('indice' in data) || (data.indice is string && data.indice.size() <= 24))
+        && isValidOptionalDateStr(data.date)
+        && data.montant is number && data.montant >= 0
+        && data.statut in ['valide', 'en_cours']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPcDelayEvent(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'kind', 'startDate', 'endDate',
+          'durationDays', 'unite', 'motif', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'kind', 'startDate', 'endDate',
+          'durationDays', 'unite', 'motif', 'observation', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && isSafeDocRefId(data.projectId)
+        && data.kind in ['intemperie', 'conge', 'ferie', 'arret', 'prolongation']
+        && isValidOptionalDateStr(data.startDate)
+        && isValidOptionalDateStr(data.endDate)
+        && data.durationDays is number && data.durationDays >= 0 && data.durationDays <= 5000
+        && data.unite in ['JO', 'JC']
+        && data.motif is string && data.motif.size() <= 240
+        && (!('observation' in data) || (data.observation is string && data.observation.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJdtEntryCore(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'date', 'periodEnd', 'journalNum',
+          'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+          'meteo', 'specialType', 'prioritySource', 'ouvriersCount', 'ouvriersSummary',
+          'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+          'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
+          'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+          'meteo', 'etatAtmo', 'specialType', 'prioritySource', 'ouvriersCount',
+          'ouvriersSummary', 'ouvriersList',
+          'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+          'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
+          'signedControleurAt', 'signedControleurName', 'signedControleurHash',
+          'signedControleurMethod', 'signedControleurEidVerified',
+          'signedControleurCertSubject', 'signedControleurCertIssuer',
+          'signedControleurCertSerial', 'signedControleurCertThumbprint',
+          'signedControleurCertValidTo', 'signedControleurPdfSha256',
+          'signedLecteurAt', 'signedLecteurName', 'signedLecteurHash',
+          'signedLecteurMethod', 'signedLecteurEidVerified',
+          'signedLecteurCertSubject', 'signedLecteurCertIssuer',
+          'signedLecteurCertSerial', 'signedLecteurCertThumbprint',
+          'signedLecteurCertValidTo',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == controllerId
+        && isSafeDocRefId(data.projectId)
+        && isValidDateStr(data.date)
+        && (!('periodStart' in data) || isValidOptionalDateStr(data.periodStart))
+        && isValidOptionalDateStr(data.periodEnd)
+        && data.journalNum is number && data.journalNum >= 0 && data.journalNum <= 100000
+        && data.specialType in ['normal', 'intemperie', 'conge', 'statage', 'ferie']
+        && data.prioritySource in ['manual', 'feuille-delai']
+        && data.status in ['draft', 'completed', 'signed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJdtEntryContenu(data) {
+      return isValidTimeStr(data.horaireDebut)
+        && isValidTimeStr(data.horaireFin)
+        && data.prepose is string && data.prepose.size() <= 120
+        && data.tempMatin is string && data.tempMatin.size() <= 20
+        && data.tempApresMidi is string && data.tempApresMidi.size() <= 20
+        && data.meteo is string && data.meteo.size() <= 200
+        && (!('etatAtmo' in data) || isValidEtatAtmo(data.etatAtmo))
+        && data.ouvriersCount is number && data.ouvriersCount >= 0 && data.ouvriersCount <= 5000
+        && data.ouvriersSummary is string && data.ouvriersSummary.size() <= 1000
+        && (!('ouvriersList' in data) || isValidOuvriersList(data.ouvriersList))
+        && data.travaux is string && data.travaux.size() <= 5000
+        && data.materiel is string && data.materiel.size() <= 2000
+        && data.materiaux is string && data.materiaux.size() <= 2000
+        && data.essais is string && data.essais.size() <= 2000
+        && data.evenements is string && data.evenements.size() <= 2000
+        && data.decisions is string && data.decisions.size() <= 2000
+        && data.visites is string && data.visites.size() <= 1000
+        && data.sigEntrepreneur is string && data.sigEntrepreneur.size() <= 120
+        && data.sigSurveillant is string && data.sigSurveillant.size() <= 120;
+    }
+
+    function isValidJdtEntrySigControleur(data) {
+      return (!('signedControleurAt' in data) || (data.signedControleurAt is string && data.signedControleurAt.size() <= 40))
+        && (!('signedControleurName' in data) || (data.signedControleurName is string && data.signedControleurName.size() <= 120))
+        && (!('signedControleurHash' in data) || (data.signedControleurHash is string && data.signedControleurHash.size() <= 128))
+        && (!('signedControleurMethod' in data) || data.signedControleurMethod in ['', 'internal-sha256', 'eid-pdf'])
+        && (!('signedControleurEidVerified' in data) || data.signedControleurEidVerified is bool)
+        && (!('signedControleurCertSubject' in data) || (data.signedControleurCertSubject is string && data.signedControleurCertSubject.size() <= 160))
+        && (!('signedControleurCertIssuer' in data) || (data.signedControleurCertIssuer is string && data.signedControleurCertIssuer.size() <= 160))
+        && (!('signedControleurCertSerial' in data) || (data.signedControleurCertSerial is string && data.signedControleurCertSerial.size() <= 80))
+        && (!('signedControleurCertThumbprint' in data) || (data.signedControleurCertThumbprint is string && data.signedControleurCertThumbprint.size() <= 64))
+        && (!('signedControleurCertValidTo' in data) || (data.signedControleurCertValidTo is string && data.signedControleurCertValidTo.size() <= 40))
+        && (!('signedControleurPdfSha256' in data) || (data.signedControleurPdfSha256 is string && data.signedControleurPdfSha256.size() <= 64));
+    }
+
+    function isValidJdtEntrySigLecteur(data) {
+      return (!('signedLecteurAt' in data) || (data.signedLecteurAt is string && data.signedLecteurAt.size() <= 40))
+        && (!('signedLecteurName' in data) || (data.signedLecteurName is string && data.signedLecteurName.size() <= 120))
+        && (!('signedLecteurHash' in data) || (data.signedLecteurHash is string && data.signedLecteurHash.size() <= 128))
+        && (!('signedLecteurMethod' in data) || data.signedLecteurMethod in ['', 'internal-sha256', 'eid-pdf'])
+        && (!('signedLecteurEidVerified' in data) || data.signedLecteurEidVerified is bool)
+        && (!('signedLecteurCertSubject' in data) || (data.signedLecteurCertSubject is string && data.signedLecteurCertSubject.size() <= 160))
+        && (!('signedLecteurCertIssuer' in data) || (data.signedLecteurCertIssuer is string && data.signedLecteurCertIssuer.size() <= 160))
+        && (!('signedLecteurCertSerial' in data) || (data.signedLecteurCertSerial is string && data.signedLecteurCertSerial.size() <= 80))
+        && (!('signedLecteurCertThumbprint' in data) || (data.signedLecteurCertThumbprint is string && data.signedLecteurCertThumbprint.size() <= 64))
+        && (!('signedLecteurCertValidTo' in data) || (data.signedLecteurCertValidTo is string && data.signedLecteurCertValidTo.size() <= 40));
+    }
+
+    function isValidJdtEntry(data, controllerId) {
+      return isValidJdtEntryCore(data, controllerId)
+        && isValidJdtEntryContenu(data)
+        && isValidJdtEntrySigControleur(data)
+        && isValidJdtEntrySigLecteur(data);
+    }
+
+    function conductorGrantPath(controllerId, projectId) {
+      return /databases/$(database)/documents/controllers/$(controllerId)/projects/$(projectId)/conductorAccess/$(request.auth.token.email.lower());
+    }
+
+    function hasActiveConductorGrant(controllerId, projectId, needRemarks, needJdt) {
+      return isVerified()
+        && request.auth.token.email is string
+        && isValidId(controllerId)
+        && isSafeDocRefId(projectId)
+        && exists(conductorGrantPath(controllerId, projectId))
+        && get(conductorGrantPath(controllerId, projectId)).data.enabled == true
+        && get(conductorGrantPath(controllerId, projectId)).data.expiresAt > request.time
+        && (!needRemarks || get(conductorGrantPath(controllerId, projectId)).data.allowRemarks == true)
+        && (!needJdt || get(conductorGrantPath(controllerId, projectId)).data.allowJdt == true);
+    }
+
+    function hasConductorJdtCoEditor(controllerId, projectId) {
+      return hasActiveConductorGrant(controllerId, projectId, false, true)
+        && get(conductorGrantPath(controllerId, projectId)).data.get('jdtRole', 'controleur') == 'co-redacteur';
+    }
+
+    function isValidConductorGrant(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'projectCode', 'projectName', 'controllerName',
+          'conductorEmail', 'conductorName', 'allowRemarks', 'allowJdt', 'enabled',
+          'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'projectCode', 'projectName', 'controllerName',
+          'conductorEmail', 'conductorName', 'allowRemarks', 'allowJdt', 'jdtRole', 'enabled',
+          'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == controllerId
+        && isSafeDocRefId(data.projectId)
+        && data.projectCode is string && data.projectCode.size() <= 64
+        && data.projectName is string && data.projectName.size() <= 180
+        && data.controllerName is string && data.controllerName.size() <= 120
+        && isValidEmailDocId(data.conductorEmail)
+        && data.conductorName is string && data.conductorName.size() <= 120
+        && data.allowRemarks is bool
+        && data.allowJdt is bool
+        && (!('jdtRole' in data) || data.jdtRole in ['none', 'co-redacteur', 'controleur'])
+        && data.enabled is bool
+        && data.expiresAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteRemark(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'chainId', 'chainNumber', 'chainOrder', 'parentRemarkId',
+          'status', 'location', 'createdDate', 'createdText', 'createdPhotoId', 'createdByName',
+          'createdByEmail', 'resolutionDate', 'resolutionText', 'resolutionPhotoId',
+          'resolvedByRole', 'resolvedByName', 'resolvedByEmail', 'closedDate', 'closedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'chainId', 'chainNumber', 'chainOrder', 'parentRemarkId',
+          'status', 'location', 'createdDate', 'createdText', 'createdPhotoId', 'createdByName',
+          'createdByEmail', 'resolutionDate', 'resolutionText', 'resolutionPhotoId',
+          'resolvedByRole', 'resolvedByName', 'resolvedByEmail', 'closedDate', 'closedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == controllerId
+        && isSafeDocRefId(data.projectId)
+        && isValidId(data.chainId)
+        && data.chainNumber is number && data.chainNumber >= 1 && data.chainNumber <= 100000
+        && data.chainOrder is number && data.chainOrder >= 1 && data.chainOrder <= 100
+        && data.parentRemarkId is string && data.parentRemarkId.size() <= 128
+        && data.status in ['a_corriger', 'levee', 'cloturee']
+        && data.location is string && data.location.size() <= 180
+        && isValidDateStr(data.createdDate)
+        && data.createdText is string && data.createdText.size() <= 2000
+        && data.createdPhotoId is string && data.createdPhotoId.size() <= 128
+        && data.createdByName is string && data.createdByName.size() <= 120
+        && data.createdByEmail is string && data.createdByEmail.size() <= 254
+        && isValidOptionalDateStr(data.resolutionDate)
+        && data.resolutionText is string && data.resolutionText.size() <= 2000
+        && data.resolutionPhotoId is string && data.resolutionPhotoId.size() <= 128
+        && data.resolvedByRole in ['', 'controleur', 'conducteur']
+        && data.resolvedByName is string && data.resolvedByName.size() <= 120
+        && data.resolvedByEmail is string && data.resolvedByEmail.size() <= 254
+        && isValidOptionalDateStr(data.closedDate)
+        && data.closedByName is string && data.closedByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteRemarkPhoto(data, controllerId) {
+      return data.keys().hasAll([
+          'ownerUid', 'projectId', 'remarkId', 'stage', 'dataUrl',
+          'uploadedByRole', 'uploadedByEmail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'projectId', 'remarkId', 'stage', 'dataUrl',
+          'uploadedByRole', 'uploadedByEmail', 'createdAt'
+        ])
+        && data.ownerUid == controllerId
+        && isSafeDocRefId(data.projectId)
+        && isSafeDocRefId(data.remarkId)
+        && data.stage in ['creation', 'resolution']
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 20
+        && data.dataUrl.size() <= 220000
+        && data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*')
+        && data.uploadedByRole in ['controleur', 'conducteur']
+        && data.uploadedByEmail is string && data.uploadedByEmail.size() <= 254
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPhotoSyncRoom(data, controllerId, roomId) {
+      return data.keys().hasAll([
+          'ownerUid', 'code', 'status', 'offerSdp', 'answerSdp',
+          'projectFilter', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'code', 'status', 'offerSdp', 'answerSdp',
+          'projectFilter', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == controllerId
+        && data.code is string && data.code == roomId && data.code.matches('^[0-9]{6}$')
+        && data.status in ['waiting', 'offer_ready', 'answer_ready', 'done']
+        && data.offerSdp is string && data.offerSdp.size() <= 20000
+        && data.answerSdp is string && data.answerSdp.size() <= 20000
+        && data.projectFilter is string && data.projectFilter.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Liste blanche des accès B.O.C (PII isolée : lecture de son propre document uniquement, ou admin)
+    match /accessControl/{emailId} {
+      allow get: if isValidEmailDocId(emailId) && (
+        isAdmin() ||
+        (isVerified() && request.auth.token.email is string && request.auth.token.email.lower() == emailId)
+      );
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidEmailDocId(emailId)
+        && isValidAccessControlEntry(incoming(), emailId)
+        && incoming().updatedByEmail == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'])
+          || (incoming().enabled == true && incoming().role == 'admin'));
+
+      allow update: if isAdmin()
+        && isValidEmailDocId(emailId)
+        && isValidAccessControlEntry(incoming(), emailId)
+        && incoming().email == existing().email
+        && incoming().updatedByEmail == request.auth.token.email.lower()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'enabled',
+          'allowJtd', 'allowInasep', 'allowSitesnap',
+          'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
+          'updatedByEmail', 'updatedAt'
+        ])
+        && (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'])
+          || (incoming().enabled == true && incoming().role == 'admin'));
+
+      allow delete: if isAdmin()
+        && isValidEmailDocId(emailId)
+        && !(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be']);
+    }
+
+    // 4b. Annuaire de découverte des accès conducteurs temporaires (PII isolée)
+    match /conductorDirectory/{grantId} {
+      allow get: if isValidId(grantId) && isVerified() && (
+        (resource == null && isAuthorizedBocUser())
+        || (resource != null && (
+          existing().ownerUid == request.auth.uid
+          || (request.auth.token.email is string && existing().conductorEmail == request.auth.token.email.lower())
+        ))
+      );
+
+      allow list: if isVerified() && (
+        resource.data.ownerUid == request.auth.uid
+        || (request.auth.token.email is string && resource.data.conductorEmail == request.auth.token.email.lower())
+      );
+
+      allow create: if isAuthorizedBocUser()
+        && isValidId(grantId)
+        && isValidConductorGrant(incoming(), request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && strictProjectExists(request.auth.uid, incoming().projectId);
+
+      allow update: if isAuthorizedBocUser()
+        && isValidId(grantId)
+        && isValidConductorGrant(incoming(), request.auth.uid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().projectId == existing().projectId
+        && incoming().conductorEmail == existing().conductorEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'projectCode', 'projectName', 'controllerName', 'conductorName',
+          'allowRemarks', 'allowJdt', 'jdtRole', 'enabled', 'expiresAt', 'updatedAt'
+        ]);
+
+      allow delete: if isAuthorizedBocUser()
+        && isValidId(grantId)
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // 5. Règles strictes par contrôleur autorisé (aucun accès croisé possible)
+    match /controllers/{controllerId} {
+      allow get: if isControllerOwner(controllerId);
+      allow list: if false;
+
+      allow create: if isControllerOwner(controllerId)
+        && isValidControllerProfile(incoming(), controllerId)
+        && incoming().boundAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isControllerOwner(controllerId)
+        && isValidControllerProfile(incoming(), controllerId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().boundAt == existing().boundAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().linksLocked == false
+            && incoming().diff(existing()).affectedKeys().hasOnly(['jtdUrl', 'inasepUrl', 'sitesnapUrl', 'linksLocked', 'updatedAt']))
+          ||
+          (existing().linksLocked == true
+            && incoming().linksLocked == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+          ||
+          (existing().linksLocked == true
+            && incoming().linksLocked == true
+            && existing().inasepUrl == 'https://doudoufab.github.io/Project-Controler-Fabien.PIRQUIN/'
+            && incoming().inasepUrl == 'https://doudoufab.github.io/Project-Controler-V2/'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['inasepUrl', 'updatedAt']))
+          ||
+          (incoming().linksLocked == existing().linksLocked
+            && incoming().diff(existing()).affectedKeys().hasOnly(['calendarInviteEmails', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      match /projects/{projectId} {
+        allow get: if isControllerOwner(controllerId)
+          || hasActiveConductorGrant(controllerId, projectId, false, false);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(projectId)
+          && isValidProject(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(projectId)
+          && isValidProject(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'commune', 'color',
+            'marcheTotalReviseEur', 'cumulEaValidesEur', 'eaEnCoursEur', 'eaEnCoursCoche', 'delaiRestantJours',
+            'startDate', 'contractualEndDate', 'estimatedEndDate',
+            'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(projectId);
+
+        match /conductorAccess/{emailId} {
+          allow get: if isValidEmailDocId(emailId) && (
+            isControllerOwner(controllerId)
+            || (isVerified() && request.auth.token.email is string && request.auth.token.email.lower() == emailId)
+          );
+          allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+          allow create: if isControllerOwner(controllerId)
+            && isValidEmailDocId(emailId)
+            && isValidConductorGrant(incoming(), controllerId)
+            && incoming().projectId == projectId
+            && incoming().conductorEmail == emailId
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && strictProjectExists(controllerId, projectId);
+
+          allow update: if isControllerOwner(controllerId)
+            && isValidEmailDocId(emailId)
+            && isValidConductorGrant(incoming(), controllerId)
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().projectId == existing().projectId
+            && incoming().conductorEmail == existing().conductorEmail
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'projectCode', 'projectName', 'controllerName', 'conductorName',
+              'allowRemarks', 'allowJdt', 'jdtRole', 'enabled', 'expiresAt', 'updatedAt'
+            ]);
+
+          allow delete: if isControllerOwner(controllerId) && isValidEmailDocId(emailId);
+        }
+      }
+
+      match /todos/{todoId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(todoId)
+          && isValidTodo(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && validProjectRef(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(todoId)
+          && isValidTodo(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && (incoming().projectId == existing().projectId || validProjectRef(controllerId, incoming().projectId))
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['done', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['projectId', 'title', 'details', 'priority', 'done', 'dueDate', 'updatedAt'])
+          );
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(todoId);
+      }
+
+      match /calendarEntries/{entryId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(entryId)
+          && isValidCalendarEntry(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && validProjectRef(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(entryId)
+          && isValidCalendarEntry(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && (incoming().projectId == existing().projectId || validProjectRef(controllerId, incoming().projectId))
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectId', 'date', 'title', 'details',
+            'startTime', 'durationMinutes', 'allDay', 'location',
+            'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(entryId);
+      }
+
+      match /notebooks/{noteId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(noteId)
+          && isValidNotebook(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && validProjectRef(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(noteId)
+          && isValidNotebook(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && (incoming().projectId == existing().projectId || validProjectRef(controllerId, incoming().projectId))
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectId', 'title', 'content', 'color', 'pinned', 'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(noteId);
+      }
+
+      match /pcDossiers/{projectId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(projectId)
+          && isValidPcDossierMeta(incoming(), controllerId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(projectId)
+          && isValidPcDossierMeta(incoming(), controllerId, projectId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'entrepriseNom', 'entrepriseAdresse', 'adresseChantier',
+            'preposeSurveillance', 'horaireDebut', 'horaireFin', 'osDate', 'baseDelai',
+            'uniteDelai', 'dateMes', 'tvaRate', 'notesAdmin',
+            'references', 'pseudo', 'mo', 'auteur', 'controleur',
+            'jdtStatus', 'standbySince', 'closedAt', 'mesDuree', 'mesUnite',
+            'finCalendrier', 'compteurTroncons', 'ordreTroncons', 'standbyPeriods',
+            'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(projectId);
+      }
+
+      match /pcBudgetLines/{lineId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(lineId)
+          && isValidPcBudgetLine(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(lineId)
+          && isValidPcBudgetLine(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'kind', 'poste', 'libelle', 'unite', 'qtePrevue', 'pu', 'qteRealisee', 'sortOrder',
+            'ref', 'code', 'remarques', 'avenantType', 'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(lineId);
+      }
+
+      match /pcTroncons/{tronconId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(tronconId)
+          && isValidPcTroncon(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(tronconId)
+          && isValidPcTroncon(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'ref', 'ordreEncodage', 'de', 'a', 'long',
+            'p_amo', 'p_ava', 'sf', 'fond', 'rev', 'epExist', 'natureTuyau', 'dn', 'diamExt',
+            'milieu', 'remblaiType', 'chauxPourcent', 'd9000Type', 'fait',
+            'lt_force', 'insp_porter', 'insp_qte', 'cet_porter', 'cet_qte', 'cet_porteeA',
+            'hasRocheux', 'rocheuxL', 'rocheuxP',
+            'hasCompact', 'compactL', 'compactP',
+            'hasRemplacement', 'remplacementL', 'remplacementP',
+            'hasBlindage', 'blindageL', 'blindageP',
+            'avecEnrobage', 'cvAmoDint', 'cvAmoH', 'cvAvaDint', 'cvAvaH',
+            'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(tronconId);
+      }
+
+      match /pcCarnetStates/{stateId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(stateId)
+          && isValidPcCarnetState(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(stateId)
+          && isValidPcCarnetState(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'stateType', 'key', 'posteId', 'libelle', 'unite',
+            'formuleTxt', 'quantite', 'qteSnapshot', 'valNum', 'valNum2', 'porteeA',
+            'coche', 'deverrouille', 'ignored', 'posteIdSnapshot', 'annotation',
+            'formuleSupplement', 'textValue', 'layerKey', 'lExpr', 'wExpr', 'eExpr',
+            'l', 'w', 'e', 'sortOrder', 'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(stateId);
+      }
+
+      match /pcMeasurements/{measId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(measId)
+          && isValidPcMeasurement(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(measId)
+          && isValidPcMeasurement(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'lineId', 'poste', 'troncon', 'longueur', 'largeur', 'hauteur', 'quantite', 'date', 'note', 'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(measId);
+      }
+
+      match /pcEaStatements/{eaId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(eaId)
+          && isValidPcEaStatement(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(eaId)
+          && isValidPcEaStatement(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'numero', 'indice', 'date', 'montant', 'statut', 'note', 'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(eaId);
+      }
+
+      match /pcDelayEvents/{eventId} {
+        allow get: if isControllerOwner(controllerId);
+        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(eventId)
+          && isValidPcDelayEvent(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(eventId)
+          && isValidPcDelayEvent(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'kind', 'startDate', 'endDate', 'durationDays', 'unite', 'motif', 'observation', 'updatedAt'
+          ]);
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(eventId);
+      }
+
+      match /jdtEntries/{entryId} {
+        allow get: if isControllerOwner(controllerId)
+          || (isValidId(entryId) && hasActiveConductorGrant(controllerId, existing().projectId, false, true));
+        allow list: if (isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid)
+          || hasActiveConductorGrant(controllerId, resource.data.projectId, false, true);
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(entryId)
+          && isValidJdtEntry(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && validProjectRef(controllerId, incoming().projectId);
+
+        allow update: if isValidId(entryId)
+          && isValidJdtEntry(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isControllerOwner(controllerId)
+              && (incoming().projectId == existing().projectId || validProjectRef(controllerId, incoming().projectId))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
+                'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+                'meteo', 'etatAtmo', 'specialType', 'prioritySource', 'ouvriersCount',
+                'ouvriersSummary', 'ouvriersList',
+                'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+                'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
+                'signedControleurAt', 'signedControleurName', 'signedControleurHash',
+                'signedControleurMethod', 'signedControleurEidVerified',
+                'signedControleurCertSubject', 'signedControleurCertIssuer',
+                'signedControleurCertSerial', 'signedControleurCertThumbprint',
+                'signedControleurCertValidTo', 'signedControleurPdfSha256',
+                'signedLecteurAt', 'signedLecteurName', 'signedLecteurHash',
+                'signedLecteurMethod', 'signedLecteurEidVerified',
+                'signedLecteurCertSubject', 'signedLecteurCertIssuer',
+                'signedLecteurCertSerial', 'signedLecteurCertThumbprint',
+                'signedLecteurCertValidTo',
+                'updatedAt'
+              ]))
+            ||
+            (hasConductorJdtCoEditor(controllerId, existing().projectId)
+              && incoming().projectId == existing().projectId
+              && existing().status == 'draft'
+              && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+                'meteo', 'etatAtmo', 'ouvriersCount', 'ouvriersSummary', 'ouvriersList',
+                'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+                'decisions', 'visites', 'sigEntrepreneur', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(entryId);
+      }
+
+      match /siteRemarks/{remarkId} {
+        allow get: if isControllerOwner(controllerId)
+          || (isValidId(remarkId) && hasActiveConductorGrant(controllerId, existing().projectId, true, false));
+        allow list: if (isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid)
+          || hasActiveConductorGrant(controllerId, resource.data.projectId, true, false);
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(remarkId)
+          && isValidSiteRemark(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if isValidId(remarkId)
+          && isValidSiteRemark(incoming(), controllerId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().projectId == existing().projectId
+          && incoming().chainId == existing().chainId
+          && incoming().chainNumber == existing().chainNumber
+          && incoming().chainOrder == existing().chainOrder
+          && incoming().parentRemarkId == existing().parentRemarkId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isControllerOwner(controllerId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'location', 'createdDate', 'createdText', 'createdPhotoId',
+                'resolutionDate', 'resolutionText', 'resolutionPhotoId',
+                'resolvedByRole', 'resolvedByName', 'resolvedByEmail',
+                'closedDate', 'closedByName', 'updatedAt'
+              ]))
+            ||
+            (hasActiveConductorGrant(controllerId, existing().projectId, true, false)
+              && existing().status == 'a_corriger'
+              && incoming().status == 'levee'
+              && incoming().resolvedByRole == 'conducteur'
+              && incoming().resolvedByEmail == request.auth.token.email.lower()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'resolutionDate', 'resolutionText',
+                'resolvedByRole', 'resolvedByName', 'resolvedByEmail', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(remarkId);
+      }
+
+      match /siteRemarkPhotos/{photoId} {
+        allow get: if isControllerOwner(controllerId)
+          || (isValidId(photoId) && hasActiveConductorGrant(controllerId, existing().projectId, true, false));
+        allow list: if (isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid)
+          || hasActiveConductorGrant(controllerId, resource.data.projectId, true, false);
+
+        allow create: if isValidId(photoId)
+          && isValidSiteRemarkPhoto(incoming(), controllerId)
+          && incoming().createdAt == request.time
+          && isControllerOwner(controllerId)
+          && incoming().uploadedByRole == 'controleur'
+          && controllerDocExists(controllerId)
+          && strictProjectExists(controllerId, incoming().projectId);
+
+        allow update: if false;
+        allow delete: if isControllerOwner(controllerId) && isValidId(photoId);
+      }
+
+      match /photoSyncRooms/{roomId} {
+        allow get: if isControllerOwner(controllerId) && isValidId(roomId);
+        allow list: if false;
+
+        allow create: if isControllerOwner(controllerId)
+          && isValidId(roomId)
+          && isValidPhotoSyncRoom(incoming(), controllerId, roomId)
+          && incoming().status == 'waiting'
+          && incoming().offerSdp == ''
+          && incoming().answerSdp == ''
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && controllerDocExists(controllerId);
+
+        allow update: if isControllerOwner(controllerId)
+          && isValidId(roomId)
+          && isValidPhotoSyncRoom(incoming(), controllerId, roomId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().code == existing().code
+          && incoming().projectFilter == existing().projectFilter
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (existing().status == 'waiting'
+              && incoming().status == 'offer_ready'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['offerSdp', 'status', 'updatedAt']))
+            ||
+            (existing().status == 'offer_ready'
+              && incoming().status == 'answer_ready'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['answerSdp', 'status', 'updatedAt']))
+            ||
+            (existing().status in ['waiting', 'offer_ready', 'answer_ready']
+              && incoming().status == 'done'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+
+        allow delete: if isControllerOwner(controllerId) && isValidId(roomId);
+      }
+    }
+  }
+}
