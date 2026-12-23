@@ -499,10 +499,10 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
               2. Signer sans rouvrir le fichier (Préposé puis Conducteur)
             </div>
             <p className="text-slate-600 leading-relaxed">
-              Ouvrez le PDF (groupé ou d’une semaine) dans <strong>Adobe Acrobat Reader</strong>, <strong>PDF-XChange Editor</strong> ou <strong>Foxit</strong>. Dans le panneau <em>Signatures</em>, tous les champs <strong>Préposé</strong> (<code>Sig_Ctrl_…</code>) sont regroupés en premier, suivis de tous les champs <strong>Conducteur</strong> (<code>Sig_Ent_…</code>) : enchaînez vos signatures (PIN demandé 1 fois par signature) <strong>sans fermer ni rouvrir le PDF</strong>.
+              Ouvrez le PDF (groupé ou d’une semaine) dans <strong>Adobe Acrobat Reader</strong> (100 % gratuit, recommandé avec le logiciel eID belge) ou <strong>Foxit PDF Reader</strong>. Dans le panneau <em>Signatures</em>, tous les champs <strong>Préposé</strong> (<code>Sig_Ctrl_…</code>) sont regroupés en premier, suivis des champs <strong>Conducteur</strong> (<code>Sig_Ent_…</code>) : enchaînez vos signatures (PIN demandé 1 fois par signature) sans fermer ni rouvrir le PDF.
             </p>
             <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
-              Astuce : dans <strong>PDF-XChange Editor</strong>, toutes les signatures se posent à la suite et le fichier n’est sauvegardé qu’une fois à la fin. Dans Acrobat Reader, acceptez l’enregistrement sur le même fichier (<em>Ctrl+S</em>) et restez sur le document ouvert.
+              Important : dans Acrobat Reader, <strong>ne cochez pas</strong> « Verrouiller le document après la signature » tant qu’il reste des champs à signer (y compris ceux du Conducteur), et écrasez simplement le même fichier à l’enregistrement pour rester sur le document ouvert.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <a

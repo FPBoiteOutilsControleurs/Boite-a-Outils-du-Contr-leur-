@@ -49,6 +49,9 @@ async function injectEmptySignatureFieldsIntoPdf(
   if (specs.length === 0) return new Uint8Array(pdfBytes);
 
   const pdfDoc = await PDFDocument.load(pdfBytes);
+  // jsPDF ajoute /OpenAction par défaut, ce qui déclenche l'alerte de sécurité Acrobat à la signature.
+  pdfDoc.catalog.delete(PDFName.of('OpenAction'));
+
   const context = pdfDoc.context;
   const pages = pdfDoc.getPages();
   const fieldRefs: PDFRef[] = [];
@@ -57,10 +60,34 @@ async function injectEmptySignatureFieldsIntoPdf(
     const page = pages[spec.pageNumber - 1];
     if (!page) continue;
     const pageHeightPt = page.getHeight();
+    const wPt = Number((spec.rectMm.w * MM_TO_PT).toFixed(2));
+    const hPt = Number((spec.rectMm.h * MM_TO_PT).toFixed(2));
     const x1 = Number((spec.rectMm.x * MM_TO_PT).toFixed(2));
-    const x2 = Number(((spec.rectMm.x + spec.rectMm.w) * MM_TO_PT).toFixed(2));
+    const x2 = Number((x1 + wPt).toFixed(2));
     const y1 = Number((pageHeightPt - (spec.rectMm.y + spec.rectMm.h) * MM_TO_PT).toFixed(2));
-    const y2 = Number((pageHeightPt - spec.rectMm.y * MM_TO_PT).toFixed(2));
+    const y2 = Number((y1 + hPt).toFixed(2));
+
+    const strokeRgb = spec.role === 'ent' ? '0.02 0.47 0.34' : '0.039 0.357 0.612';
+    const fillRgb = spec.role === 'ent' ? '0.935 0.99 0.965' : '0.945 0.976 1';
+    const apContent = [
+      'q',
+      `${fillRgb} rg`,
+      `0 0 ${wPt} ${hPt} re f`,
+      `${strokeRgb} RG`,
+      '0.75 w',
+      '[3 2] 0 d',
+      `0.5 0.5 ${Math.max(1, wPt - 1).toFixed(2)} ${Math.max(1, hPt - 1).toFixed(2)} re S`,
+      'Q',
+    ].join('\n');
+
+    const apStream = context.flateStream(apContent, {
+      Type: 'XObject',
+      Subtype: 'Form',
+      FormType: 1,
+      BBox: [0, 0, wPt, hPt],
+      Resources: context.obj({}),
+    });
+    const apRef = context.register(apStream);
 
     const widgetDict = context.obj({
       Type: PDFName.of('Annot'),
@@ -71,23 +98,8 @@ async function injectEmptySignatureFieldsIntoPdf(
       F: 132, // Print (4) + Locked (128)
       Rect: [x1, y1, x2, y2],
       P: page.ref,
-      BS: context.obj({
-        Type: PDFName.of('Border'),
-        W: 0.75,
-        S: PDFName.of('D'),
-        D: [3, 2],
-      }),
-      MK: context.obj(
-        spec.role === 'ent'
-          ? {
-              BC: [0.02, 0.47, 0.34],
-              BG: [0.935, 0.99, 0.965],
-            }
-          : {
-              BC: [0.039, 0.357, 0.612],
-              BG: [0.945, 0.976, 1.0],
-            }
-      ),
+      Border: [0, 0, 0],
+      AP: context.obj({ N: apRef }),
     });
 
     const widgetRef = context.register(widgetDict);
@@ -104,6 +116,7 @@ async function injectEmptySignatureFieldsIntoPdf(
   if (fieldRefs.length > 0) {
     const acroForm = context.obj({
       Fields: fieldRefs,
+      NeedAppearances: false,
     });
     pdfDoc.catalog.set(PDFName.of('AcroForm'), context.register(acroForm));
   }
