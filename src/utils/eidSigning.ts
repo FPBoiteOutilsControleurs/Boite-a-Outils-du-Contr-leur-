@@ -2369,13 +2369,20 @@ export async function verifyEidSignedPdf(
 
     sigIdx += 1;
     const hexSlice = latin1.slice(gapStart + 1, gapEnd - 1);
-    const dictWindow = latin1.slice(
-      Math.max(0, match.index - 1500),
-      Math.min(latin1.length, match.index + 1500)
-    );
+    const dictStart = latin1.lastIndexOf('<<', match.index);
+    const dictEnd = latin1.indexOf('>>', match.index);
+    const safeStart =
+      dictStart >= 0 && match.index - dictStart <= 6000
+        ? dictStart
+        : Math.max(0, match.index - 2000);
+    const safeEnd =
+      dictEnd >= 0 && dictEnd - match.index <= 6000
+        ? dictEnd + 2
+        : Math.min(latin1.length, match.index + 2000);
+    const dictWindow = latin1.slice(safeStart, safeEnd);
     const subFilterMatch = dictWindow.match(/\/SubFilter\s*\/([A-Za-z0-9._-]+)/);
     const subFilter = subFilterMatch ? subFilterMatch[1] : 'unknown';
-    const isTimestampOnly = subFilter === 'ETSI.RFC3161';
+    let isTimestampOnly = subFilter === 'ETSI.RFC3161';
 
     const nameHintMatch = dictWindow.match(/\/Name\s*\(([^)]{1,200})\)/);
     const reasonHintMatch = dictWindow.match(/\/Reason\s*\(([^)]{1,200})\)/);
@@ -2519,6 +2526,26 @@ export async function verifyEidSignedPdf(
       nonRepudiationKeyUsage = eidCheck.nonRepudiationKeyUsage;
     }
 
+    if (!isTimestampOnly && signerCert) {
+      const ekuExt = signerCert.extensions?.find((ext) => ext.extnID === '2.5.29.37');
+      if (ekuExt?.parsedValue && Array.isArray(ekuExt.parsedValue.keyPurposes)) {
+        if (ekuExt.parsedValue.keyPurposes.includes('1.3.6.1.5.5.7.3.8')) {
+          isTimestampOnly = true;
+        }
+      }
+      if (!isTimestampOnly) {
+        const tsPattern = /\btimestamp(?:ing)?\b|\bhorodatage\b/i;
+        if (
+          tsPattern.test(signerCommonName) ||
+          tsPattern.test(signerDisplayName) ||
+          tsPattern.test(issuerCommonName) ||
+          tsPattern.test(issuerDisplay)
+        ) {
+          isTimestampOnly = true;
+        }
+      }
+    }
+
     const info: VerifiedPdfSignatureInfo = {
       index: sigIdx,
       subFilter,
@@ -2549,6 +2576,20 @@ export async function verifyEidSignedPdf(
       timestampSignatures.push(info);
     } else {
       userSignatures.push(info);
+    }
+  }
+
+  // Propager la date certifiée d'un horodatage officiel (ex. Timestamp CA BE) aux signatures utilisateur sans date /M
+  if (timestampSignatures.length > 0) {
+    for (const sig of userSignatures) {
+      if (!sig.signingTimeIso) {
+        const pairedTs =
+          timestampSignatures.find((ts) => ts.index > sig.index && ts.signingTimeIso) ||
+          timestampSignatures.find((ts) => ts.signingTimeIso);
+        if (pairedTs?.signingTimeIso) {
+          sig.signingTimeIso = pairedTs.signingTimeIso;
+        }
+      }
     }
   }
 

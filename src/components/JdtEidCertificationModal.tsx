@@ -52,6 +52,35 @@ interface MultiFileVerificationItem {
   secondValidSig?: VerifiedPdfSignatureInfo;
 }
 
+const normalizePersonTokens = (raw: string): string[] =>
+  raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((tok) => tok.length > 1);
+
+const isSameSignerPerson = (
+  a: VerifiedPdfSignatureInfo | null | undefined,
+  b: VerifiedPdfSignatureInfo | null | undefined
+): boolean => {
+  if (!a || !b) return false;
+  if (
+    a.certThumbprintSha256 &&
+    b.certThumbprintSha256 &&
+    a.certThumbprintSha256.toLowerCase() === b.certThumbprintSha256.toLowerCase()
+  ) {
+    return true;
+  }
+  const tokensA = new Set(normalizePersonTokens(a.signerDisplayName || a.signerCommonName || ''));
+  const tokensB = new Set(normalizePersonTokens(b.signerDisplayName || b.signerCommonName || ''));
+  if (tokensA.size < 2 || tokensB.size < 2) return false;
+  const [smaller, larger] = tokensA.size <= tokensB.size ? [tokensA, tokensB] : [tokensB, tokensA];
+  return Array.from(smaller).every((t) => larger.has(t));
+};
+
 export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> = ({
   open,
   entries,
@@ -73,7 +102,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
   const [multiReports, setMultiReports] = useState<MultiFileVerificationItem[]>([]);
   const [showAllSigs, setShowAllSigs] = useState(false);
   const [selectedCtrlIdx, setSelectedCtrlIdx] = useState<number>(0);
-  const [applySecondAsEntrepreneur, setApplySecondAsEntrepreneur] = useState<boolean>(true);
+  const [applySecondAsEntrepreneur, setApplySecondAsEntrepreneur] = useState<boolean>(false);
   const [savingCert, setSavingCert] = useState(false);
   const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -86,7 +115,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
       setShowAllSigs(false);
       setErrorMsg(null);
       setSelectedCtrlIdx(0);
-      setApplySecondAsEntrepreneur(true);
+      setApplySecondAsEntrepreneur(false);
       setZipProgress(null);
       setVerifyProgress(null);
       setSaveProgress(null);
@@ -162,6 +191,16 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
     userSigs.length > 1
       ? userSigs.find((_, idx) => idx !== selectedCtrlIdx && userSigs[idx].mathValid)
       : undefined;
+  const eligibleEntrepreneurSig =
+    selectedCtrlSig && userSigs.length > 1
+      ? userSigs.find(
+          (s, idx) =>
+            idx !== selectedCtrlIdx &&
+            s.mathValid &&
+            !isSameSignerPerson(selectedCtrlSig, s)
+        )
+      : undefined;
+  const isSecondSamePerson = Boolean(secondValidSig && !eligibleEntrepreneurSig);
 
   const handleDownloadPdf = async () => {
     setErrorMsg(null);
@@ -297,7 +336,9 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
 
         const validSig = report.userSignatures.find((s) => s.mathValid) || null;
         const secondSig = validSig
-          ? report.userSignatures.find((s) => s !== validSig && s.mathValid)
+          ? report.userSignatures.find(
+              (s) => s !== validSig && s.mathValid && !isSameSignerPerson(validSig, s)
+            )
           : undefined;
 
         results.push({
@@ -356,7 +397,9 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
         entries,
         controleurSig: selectedCtrlSig,
         entrepreneurSig:
-          applySecondAsEntrepreneur && secondValidSig ? secondValidSig : undefined,
+          applySecondAsEntrepreneur && eligibleEntrepreneurSig
+            ? eligibleEntrepreneurSig
+            : undefined,
         pdfSha256: verifyReport.pdfSha256,
         canonicalDigests,
       });
@@ -744,9 +787,11 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                               eID belge détectée
                             </span>
                           )}
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">
-                            {sig.subFilter}
-                          </span>
+                          {sig.subFilter && sig.subFilter !== 'unknown' && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">
+                              {sig.subFilter}
+                            </span>
+                          )}
                         </div>
 
                         {userSigs.length > 1 && sig.mathValid && (
@@ -815,7 +860,24 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                   );
                 })}
 
-                {secondValidSig && userSigs.length <= 5 && (
+                {verifyReport.timestampSignatures.length > 0 && (
+                  <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] text-sky-900">
+                    <strong>Horodatage officiel détecté :</strong>{' '}
+                    {verifyReport.timestampSignatures[0].signerDisplayName}
+                    {verifyReport.timestampSignatures[0].signingTimeIso
+                      ? ` (${new Date(verifyReport.timestampSignatures[0].signingTimeIso).toLocaleString('fr-BE')})`
+                      : ''}
+                    {' — '}ajouté automatiquement par l’autorité de certification pour dater votre signature (ce n’est pas une contre-signature d’entrepreneur).
+                  </div>
+                )}
+
+                {isSecondSamePerson && userSigs.length <= 5 && (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-[11px] font-semibold text-amber-950">
+                    Contre-signature Entrepreneur bloquée : la 2ᵉ signature appartient à la même identité que le Contrôleur. Seul l’entrepreneur ou son délégué (autre carte eID) peut contre-signer.
+                  </div>
+                )}
+
+                {eligibleEntrepreneurSig && userSigs.length <= 5 && (
                   <label className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-950 cursor-pointer">
                     <input
                       type="checkbox"
@@ -823,8 +885,9 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                       onChange={(e) => setApplySecondAsEntrepreneur(e.target.checked)}
                     />
                     <span>
-                      Enregistrer aussi la contre-signature de{' '}
-                      <strong>{secondValidSig.signerDisplayName}</strong> côté Entrepreneur / Délégué
+                      Enregistrer aussi la contre-signature de l’entrepreneur / délégué{' '}
+                      <strong>{eligibleEntrepreneurSig.signerDisplayName}</strong>{' '}
+                      (identité eID distincte — laisser décoché si l’entrepreneur n’a pas encore signé)
                     </span>
                   </label>
                 )}
