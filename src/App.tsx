@@ -4170,6 +4170,7 @@ export default function App() {
           nbre: Math.max(0, Math.min(5000, Math.round(Number(r.nbre) || 0))),
         }))
       : [];
+    let compatTried = false;
     try {
       const updateDocRef = doc(db, 'controllers', uid, 'jdtEntries', id);
       const updateFields: Record<string, unknown> = {
@@ -4395,25 +4396,59 @@ export default function App() {
       try {
         await updateDoc(updateDocRef, updateFields);
       } catch (primaryErr) {
-        if (
-          isFirestorePermissionError(primaryErr) &&
-          (cleanPatchOuvriers.length >= 2 || cleanPatchAtmo.length >= 2)
-        ) {
-          const compatFields: Record<string, unknown> = { ...updateFields };
-          if (cleanPatchOuvriers.length >= 2) {
-            const fb = serializeOuvriersSummaryFallback(cleanPatchOuvriers);
-            compatFields.ouvriersCount = fb.ouvriersCount;
-            compatFields.ouvriersSummary = fb.ouvriersSummary;
-            delete compatFields.ouvriersList;
+        if (isFirestorePermissionError(primaryErr)) {
+          const freshSnap = await getDoc(updateDocRef).catch(() => null);
+          const freshData =
+            freshSnap && freshSnap.exists()
+              ? (freshSnap.data() as Record<string, unknown>)
+              : null;
+          const freshAtmo = Array.isArray(freshData?.etatAtmo)
+            ? (freshData!.etatAtmo as unknown[])
+                .map((x) => sliceCodepoints(x, 60))
+                .filter(Boolean)
+            : [];
+          const freshOuv = Array.isArray(freshData?.ouvriersList)
+            ? (freshData!.ouvriersList as JdtOuvrierRow[])
+            : [];
+          const needDropOuv =
+            cleanPatchOuvriers.length >= 2 || freshOuv.length >= 2;
+          const needDropAtmo =
+            cleanPatchAtmo.length >= 2 || freshAtmo.length >= 2;
+          if (needDropOuv || needDropAtmo) {
+            compatTried = true;
+            const compatFields: Record<string, unknown> = { ...updateFields };
+            if (needDropOuv) {
+              const fb = serializeOuvriersSummaryFallback(
+                cleanPatchOuvriers.length > 0 ? cleanPatchOuvriers : freshOuv
+              );
+              compatFields.ouvriersCount = fb.ouvriersCount;
+              compatFields.ouvriersSummary = fb.ouvriersSummary;
+              if (freshOuv.length > 0) {
+                compatFields.ouvriersList = deleteField();
+              } else {
+                delete compatFields.ouvriersList;
+              }
+            }
+            if (needDropAtmo) {
+              compatFields.meteo = mergeAtmoIntoMeteo(
+                String(
+                  updateFields.meteo ??
+                    freshData?.meteo ??
+                    existing?.meteo ??
+                    ''
+                ),
+                cleanPatchAtmo.length > 0 ? cleanPatchAtmo : freshAtmo
+              );
+              if (freshAtmo.length > 0) {
+                compatFields.etatAtmo = deleteField();
+              } else {
+                delete compatFields.etatAtmo;
+              }
+            }
+            await updateDoc(updateDocRef, compatFields);
+          } else {
+            throw primaryErr;
           }
-          if (cleanPatchAtmo.length >= 2) {
-            compatFields.meteo = mergeAtmoIntoMeteo(
-              String(updateFields.meteo ?? existing?.meteo ?? ''),
-              cleanPatchAtmo
-            );
-            delete compatFields.etatAtmo;
-          }
-          await updateDoc(updateDocRef, compatFields);
         } else {
           throw primaryErr;
         }
@@ -4473,8 +4508,23 @@ export default function App() {
             'toMillis' in rawData.createdAt
         );
         const ownerMatch = rawData ? rawData.ownerUid === uid : false;
+        const exAtmoLen = Array.isArray(rawData?.etatAtmo)
+          ? rawData!.etatAtmo.length
+          : 0;
+        const exOuvLen = Array.isArray(rawData?.ouvriersList)
+          ? rawData!.ouvriersList.length
+          : 0;
+        const exSigKeys = rawData
+          ? Object.keys(rawData).filter(
+              (k) =>
+                (k.startsWith('signed') || k === 'periodStart') &&
+                rawData[k] !== '' &&
+                rawData[k] !== false &&
+                rawData[k] !== undefined
+            )
+          : [];
         const baseMsg = error instanceof Error ? error.message : String(error);
-        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
+        const diag = `docExists=${docSnap ? docSnap.exists() : 'err'},ownerMatch=${ownerMatch},hasCreatedAtTs=${hasCreatedAtTs},extraKeys=[${extraKeys.join(',')}],missingKeys=[${missingKeys.join(',')}],exAtmo=${exAtmoLen},exOuv=${exOuvLen},pAtmo=${cleanPatchAtmo.length},pOuv=${cleanPatchOuvriers.length},exSig=[${exSigKeys.join(',')}],compat=${compatTried},ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${targetProjectId === 'general' ? 'general' : projSnap ? projSnap.exists() : 'err'},priorityTarget=${Boolean(priorityTarget)}`;
         enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
       } catch {
         // fallback to original error
