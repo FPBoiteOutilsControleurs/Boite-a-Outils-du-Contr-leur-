@@ -635,8 +635,20 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidJdtEntryMutableCore(data) {
+      return isSafeDocRefId(data.projectId)
+        && isValidDateStr(data.date)
+        && (!('periodStart' in data) || isValidOptionalDateStr(data.periodStart))
+        && isValidOptionalDateStr(data.periodEnd)
+        && data.journalNum is number && data.journalNum >= 0 && data.journalNum <= 100000
+        && data.specialType in ['normal', 'intemperie', 'conge', 'statage', 'ferie']
+        && data.prioritySource in ['manual', 'feuille-delai']
+        && data.status in ['draft', 'completed', 'signed'];
+    }
+
     function isValidJdtEntryCore(data, controllerId) {
-      return data.keys().hasAll([
+      let keys = data.keys();
+      return keys.hasAll([
           'ownerUid', 'projectId', 'date', 'periodEnd', 'journalNum',
           'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
           'meteo', 'specialType', 'prioritySource', 'ouvriersCount', 'ouvriersSummary',
@@ -644,7 +656,7 @@ service cloud.firestore {
           'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
           'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && keys.hasOnly([
           'ownerUid', 'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
           'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
           'meteo', 'etatAtmo', 'specialType', 'prioritySource', 'ouvriersCount',
@@ -664,30 +676,24 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && data.ownerUid == controllerId
-        && isSafeDocRefId(data.projectId)
-        && isValidDateStr(data.date)
-        && (!('periodStart' in data) || isValidOptionalDateStr(data.periodStart))
-        && isValidOptionalDateStr(data.periodEnd)
-        && data.journalNum is number && data.journalNum >= 0 && data.journalNum <= 100000
-        && data.specialType in ['normal', 'intemperie', 'conge', 'statage', 'ferie']
-        && data.prioritySource in ['manual', 'feuille-delai']
-        && data.status in ['draft', 'completed', 'signed']
+        && isValidJdtEntryMutableCore(data)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    function isValidJdtEntryContenu(data) {
+    function isValidJdtEntryMetaContenu(data) {
       return isValidTimeStr(data.horaireDebut)
         && isValidTimeStr(data.horaireFin)
         && data.prepose is string && data.prepose.size() <= 120
         && data.tempMatin is string && data.tempMatin.size() <= 20
         && data.tempApresMidi is string && data.tempApresMidi.size() <= 20
         && data.meteo is string && data.meteo.size() <= 200
-        && (!('etatAtmo' in data) || isValidEtatAtmo(data.etatAtmo))
         && data.ouvriersCount is number && data.ouvriersCount >= 0 && data.ouvriersCount <= 5000
-        && data.ouvriersSummary is string && data.ouvriersSummary.size() <= 1000
-        && (!('ouvriersList' in data) || isValidOuvriersList(data.ouvriersList))
-        && data.travaux is string && data.travaux.size() <= 5000
+        && data.ouvriersSummary is string && data.ouvriersSummary.size() <= 1000;
+    }
+
+    function isValidJdtEntryTextContenu(data) {
+      return data.travaux is string && data.travaux.size() <= 5000
         && data.materiel is string && data.materiel.size() <= 2000
         && data.materiaux is string && data.materiaux.size() <= 2000
         && data.essais is string && data.essais.size() <= 2000
@@ -698,31 +704,43 @@ service cloud.firestore {
         && data.sigSurveillant is string && data.sigSurveillant.size() <= 120;
     }
 
+    function isValidJdtEntryContenu(data) {
+      return isValidJdtEntryMetaContenu(data)
+        && (!('etatAtmo' in data) || isValidEtatAtmo(data.etatAtmo))
+        && (!('ouvriersList' in data) || isValidOuvriersList(data.ouvriersList))
+        && isValidJdtEntryTextContenu(data);
+    }
+
+    function isOptStrMax(data, key, maxLen) {
+      let v = data.get(key, '');
+      return v is string && v.size() <= maxLen;
+    }
+
     function isValidJdtEntrySigControleur(data) {
-      return (!('signedControleurAt' in data) || (data.signedControleurAt is string && data.signedControleurAt.size() <= 40))
-        && (!('signedControleurName' in data) || (data.signedControleurName is string && data.signedControleurName.size() <= 120))
-        && (!('signedControleurHash' in data) || (data.signedControleurHash is string && data.signedControleurHash.size() <= 128))
-        && (!('signedControleurMethod' in data) || data.signedControleurMethod in ['', 'internal-sha256', 'eid-pdf'])
-        && (!('signedControleurEidVerified' in data) || data.signedControleurEidVerified is bool)
-        && (!('signedControleurCertSubject' in data) || (data.signedControleurCertSubject is string && data.signedControleurCertSubject.size() <= 160))
-        && (!('signedControleurCertIssuer' in data) || (data.signedControleurCertIssuer is string && data.signedControleurCertIssuer.size() <= 160))
-        && (!('signedControleurCertSerial' in data) || (data.signedControleurCertSerial is string && data.signedControleurCertSerial.size() <= 80))
-        && (!('signedControleurCertThumbprint' in data) || (data.signedControleurCertThumbprint is string && data.signedControleurCertThumbprint.size() <= 64))
-        && (!('signedControleurCertValidTo' in data) || (data.signedControleurCertValidTo is string && data.signedControleurCertValidTo.size() <= 40))
-        && (!('signedControleurPdfSha256' in data) || (data.signedControleurPdfSha256 is string && data.signedControleurPdfSha256.size() <= 64));
+      return isOptStrMax(data, 'signedControleurAt', 40)
+        && isOptStrMax(data, 'signedControleurName', 120)
+        && isOptStrMax(data, 'signedControleurHash', 128)
+        && data.get('signedControleurMethod', '') in ['', 'internal-sha256', 'eid-pdf']
+        && data.get('signedControleurEidVerified', false) is bool
+        && isOptStrMax(data, 'signedControleurCertSubject', 160)
+        && isOptStrMax(data, 'signedControleurCertIssuer', 160)
+        && isOptStrMax(data, 'signedControleurCertSerial', 80)
+        && isOptStrMax(data, 'signedControleurCertThumbprint', 64)
+        && isOptStrMax(data, 'signedControleurCertValidTo', 40)
+        && isOptStrMax(data, 'signedControleurPdfSha256', 64);
     }
 
     function isValidJdtEntrySigLecteur(data) {
-      return (!('signedLecteurAt' in data) || (data.signedLecteurAt is string && data.signedLecteurAt.size() <= 40))
-        && (!('signedLecteurName' in data) || (data.signedLecteurName is string && data.signedLecteurName.size() <= 120))
-        && (!('signedLecteurHash' in data) || (data.signedLecteurHash is string && data.signedLecteurHash.size() <= 128))
-        && (!('signedLecteurMethod' in data) || data.signedLecteurMethod in ['', 'internal-sha256', 'eid-pdf'])
-        && (!('signedLecteurEidVerified' in data) || data.signedLecteurEidVerified is bool)
-        && (!('signedLecteurCertSubject' in data) || (data.signedLecteurCertSubject is string && data.signedLecteurCertSubject.size() <= 160))
-        && (!('signedLecteurCertIssuer' in data) || (data.signedLecteurCertIssuer is string && data.signedLecteurCertIssuer.size() <= 160))
-        && (!('signedLecteurCertSerial' in data) || (data.signedLecteurCertSerial is string && data.signedLecteurCertSerial.size() <= 80))
-        && (!('signedLecteurCertThumbprint' in data) || (data.signedLecteurCertThumbprint is string && data.signedLecteurCertThumbprint.size() <= 64))
-        && (!('signedLecteurCertValidTo' in data) || (data.signedLecteurCertValidTo is string && data.signedLecteurCertValidTo.size() <= 40));
+      return isOptStrMax(data, 'signedLecteurAt', 40)
+        && isOptStrMax(data, 'signedLecteurName', 120)
+        && isOptStrMax(data, 'signedLecteurHash', 128)
+        && data.get('signedLecteurMethod', '') in ['', 'internal-sha256', 'eid-pdf']
+        && data.get('signedLecteurEidVerified', false) is bool
+        && isOptStrMax(data, 'signedLecteurCertSubject', 160)
+        && isOptStrMax(data, 'signedLecteurCertIssuer', 160)
+        && isOptStrMax(data, 'signedLecteurCertSerial', 80)
+        && isOptStrMax(data, 'signedLecteurCertThumbprint', 64)
+        && isOptStrMax(data, 'signedLecteurCertValidTo', 40);
     }
 
     function isValidJdtEntry(data, controllerId) {
@@ -730,6 +748,63 @@ service cloud.firestore {
         && isValidJdtEntryContenu(data)
         && isValidJdtEntrySigControleur(data)
         && isValidJdtEntrySigLecteur(data);
+    }
+
+    function isValidJdtChangedFields(data, changed) {
+      return (!changed.hasAny(['projectId', 'date', 'periodStart', 'periodEnd', 'journalNum', 'specialType', 'prioritySource', 'status']) || isValidJdtEntryMutableCore(data))
+        && (!changed.hasAny(['horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi', 'meteo', 'ouvriersCount', 'ouvriersSummary']) || isValidJdtEntryMetaContenu(data))
+        && (!changed.hasAny(['etatAtmo']) || !('etatAtmo' in data) || isValidEtatAtmo(data.etatAtmo))
+        && (!changed.hasAny(['ouvriersList']) || !('ouvriersList' in data) || isValidOuvriersList(data.ouvriersList))
+        && (!changed.hasAny(['travaux', 'materiel', 'materiaux', 'essais', 'evenements', 'decisions', 'visites', 'sigEntrepreneur', 'sigSurveillant']) || isValidJdtEntryTextContenu(data))
+        && (!changed.hasAny(['signedControleurAt', 'signedControleurName', 'signedControleurHash', 'signedControleurMethod', 'signedControleurEidVerified', 'signedControleurCertSubject', 'signedControleurCertIssuer', 'signedControleurCertSerial', 'signedControleurCertThumbprint', 'signedControleurCertValidTo', 'signedControleurPdfSha256']) || isValidJdtEntrySigControleur(data))
+        && (!changed.hasAny(['signedLecteurAt', 'signedLecteurName', 'signedLecteurHash', 'signedLecteurMethod', 'signedLecteurEidVerified', 'signedLecteurCertSubject', 'signedLecteurCertIssuer', 'signedLecteurCertSerial', 'signedLecteurCertThumbprint', 'signedLecteurCertValidTo']) || isValidJdtEntrySigLecteur(data));
+    }
+
+    function canUpdateJdtEntry(controllerId, entryId) {
+      let data = request.resource.data;
+      let prev = resource.data;
+      let changed = data.diff(prev).affectedKeys();
+      return isValidId(entryId)
+        && data.ownerUid == controllerId
+        && data.ownerUid == prev.ownerUid
+        && data.createdAt == prev.createdAt
+        && data.updatedAt == request.time
+        && (
+          (isControllerOwner(controllerId)
+            && (data.projectId == prev.projectId || validProjectRef(controllerId, data.projectId))
+            && changed.hasOnly([
+              'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
+              'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+              'meteo', 'etatAtmo', 'specialType', 'prioritySource', 'ouvriersCount',
+              'ouvriersSummary', 'ouvriersList',
+              'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+              'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
+              'signedControleurAt', 'signedControleurName', 'signedControleurHash',
+              'signedControleurMethod', 'signedControleurEidVerified',
+              'signedControleurCertSubject', 'signedControleurCertIssuer',
+              'signedControleurCertSerial', 'signedControleurCertThumbprint',
+              'signedControleurCertValidTo', 'signedControleurPdfSha256',
+              'signedLecteurAt', 'signedLecteurName', 'signedLecteurHash',
+              'signedLecteurMethod', 'signedLecteurEidVerified',
+              'signedLecteurCertSubject', 'signedLecteurCertIssuer',
+              'signedLecteurCertSerial', 'signedLecteurCertThumbprint',
+              'signedLecteurCertValidTo',
+              'updatedAt'
+            ])
+            && isValidJdtChangedFields(data, changed))
+          ||
+          (hasConductorJdtCoEditor(controllerId, prev.projectId)
+            && data.projectId == prev.projectId
+            && prev.status == 'draft'
+            && data.status == 'draft'
+            && changed.hasOnly([
+              'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
+              'meteo', 'etatAtmo', 'ouvriersCount', 'ouvriersSummary', 'ouvriersList',
+              'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
+              'decisions', 'visites', 'sigEntrepreneur', 'updatedAt'
+            ])
+            && isValidJdtChangedFields(data, changed))
+        );
     }
 
     function conductorGrantPath(controllerId, projectId) {
@@ -1333,45 +1408,7 @@ service cloud.firestore {
           && controllerDocExists(controllerId)
           && validProjectRef(controllerId, incoming().projectId);
 
-        allow update: if isValidId(entryId)
-          && isValidJdtEntry(incoming(), controllerId)
-          && incoming().ownerUid == existing().ownerUid
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && (
-            (isControllerOwner(controllerId)
-              && (incoming().projectId == existing().projectId || validProjectRef(controllerId, incoming().projectId))
-              && incoming().diff(existing()).affectedKeys().hasOnly([
-                'projectId', 'date', 'periodStart', 'periodEnd', 'journalNum',
-                'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
-                'meteo', 'etatAtmo', 'specialType', 'prioritySource', 'ouvriersCount',
-                'ouvriersSummary', 'ouvriersList',
-                'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
-                'decisions', 'visites', 'status', 'sigEntrepreneur', 'sigSurveillant',
-                'signedControleurAt', 'signedControleurName', 'signedControleurHash',
-                'signedControleurMethod', 'signedControleurEidVerified',
-                'signedControleurCertSubject', 'signedControleurCertIssuer',
-                'signedControleurCertSerial', 'signedControleurCertThumbprint',
-                'signedControleurCertValidTo', 'signedControleurPdfSha256',
-                'signedLecteurAt', 'signedLecteurName', 'signedLecteurHash',
-                'signedLecteurMethod', 'signedLecteurEidVerified',
-                'signedLecteurCertSubject', 'signedLecteurCertIssuer',
-                'signedLecteurCertSerial', 'signedLecteurCertThumbprint',
-                'signedLecteurCertValidTo',
-                'updatedAt'
-              ]))
-            ||
-            (hasConductorJdtCoEditor(controllerId, existing().projectId)
-              && incoming().projectId == existing().projectId
-              && existing().status == 'draft'
-              && incoming().status == 'draft'
-              && incoming().diff(existing()).affectedKeys().hasOnly([
-                'horaireDebut', 'horaireFin', 'prepose', 'tempMatin', 'tempApresMidi',
-                'meteo', 'etatAtmo', 'ouvriersCount', 'ouvriersSummary', 'ouvriersList',
-                'travaux', 'materiel', 'materiaux', 'essais', 'evenements',
-                'decisions', 'visites', 'sigEntrepreneur', 'updatedAt'
-              ]))
-          );
+        allow update: if canUpdateJdtEntry(controllerId, entryId);
 
         allow delete: if isControllerOwner(controllerId) && isValidId(entryId);
       }
