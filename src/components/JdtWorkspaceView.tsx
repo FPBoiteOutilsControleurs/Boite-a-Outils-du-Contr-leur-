@@ -272,9 +272,18 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
     let parsed: unknown;
     try {
       const text = (await file.text()).replace(/^\uFEFF/, '');
-      parsed = JSON.parse(text);
-    } catch {
-      setJdtImportFeedback('Impossible de lire le fichier JSON des JDT (format invalide).');
+      const trimmed = text.trim();
+      if (trimmed.startsWith('<')) {
+        setJdtImportFeedback(
+          'Ce fichier contient une page HTML et non du JSON (rechargez la page ou téléchargez le fichier depuis l’onglet Code → public/).'
+        );
+        setJdtImportBusy(false);
+        return;
+      }
+      parsed = JSON.parse(trimmed);
+    } catch (parseErr) {
+      const detail = parseErr instanceof Error ? parseErr.message : String(parseErr);
+      setJdtImportFeedback(`Impossible de lire le fichier JSON des JDT (format invalide : ${detail.slice(0, 140)}).`);
       setJdtImportBusy(false);
       return;
     }
@@ -389,7 +398,16 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
           }
         } catch (writeErr) {
           const rawMsg = writeErr instanceof Error ? writeErr.message : String(writeErr);
-          failed.push({ date: dateStr, reason: rawMsg.slice(0, 260) });
+          let reason = rawMsg.slice(0, 420);
+          try {
+            const info = JSON.parse(rawMsg) as { error?: string; operationType?: string; path?: string };
+            if (info && typeof info === 'object' && info.error) {
+              reason = `${info.error} | op=${info.operationType || '?'} | path=${info.path || '?'}`.slice(0, 420);
+            }
+          } catch {
+            // keep rawMsg
+          }
+          failed.push({ date: dateStr, reason });
         }
       }
       if (failed.length > 0) {

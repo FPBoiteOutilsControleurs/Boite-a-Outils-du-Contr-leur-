@@ -3303,9 +3303,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="bg-[#1e3a5f] text-white">
+                  <thead className="sticky top-0 z-10 bg-[#1e3a5f] text-white shadow-xs">
                     <tr>
                       <th className="px-2.5 py-2 text-center">Poste</th>
                       <th className="px-2.5 py-2 text-left">Réf. CCT</th>
@@ -3565,9 +3565,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="bg-slate-800 text-white">
+                  <thead className="sticky top-0 z-10 bg-slate-800 text-white shadow-xs">
                     <tr>
                       <th className="px-2.5 py-2 text-center">Type</th>
                       <th className="px-2.5 py-2 text-center">Poste</th>
@@ -4169,7 +4169,7 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                   e.preventDefault();
                   submitTronconForm(false);
                 }}
-                className="no-print w-full lg:w-[410px] shrink-0 bg-white border border-slate-300/90 rounded-lg p-3.5 space-y-2.5 text-xs lg:sticky lg:top-4 shadow-2xs"
+                className="no-print w-full lg:w-[410px] shrink-0 bg-white border border-slate-300/90 rounded-lg p-3.5 space-y-2.5 text-xs lg:sticky lg:top-[116px] shadow-2xs"
               >
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                   <h3 className="font-bold text-slate-900">
@@ -4762,9 +4762,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                 )}
 
                 <div className="bg-white rounded-lg border border-slate-300/90 overflow-hidden">
-                  <div className="overflow-x-auto">
+                  <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                     <table className="w-full text-xs border-collapse">
-                      <thead className="bg-[#1e3a5f] text-white">
+                      <thead className="sticky top-0 z-10 bg-[#1e3a5f] text-white shadow-xs">
                         <tr>
                           <th className="no-print px-2 py-2 text-center">
                             <input
@@ -5505,9 +5505,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
             </div>
 
             <div className="bg-white rounded-lg border border-slate-300/90 overflow-hidden shadow-2xs">
-              <div className="overflow-x-auto">
+              <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="bg-[#1e3a5f] text-white">
+                  <thead className="sticky top-0 z-10 bg-[#1e3a5f] text-white shadow-xs">
                     <tr>
                       <th className="no-print px-2 py-2 text-center">EA</th>
                       <th className="px-2 py-2 text-left">Poste associé</th>
@@ -6121,9 +6121,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
               <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 font-bold text-xs text-slate-800">
                 Synthèse par poste ({indice}) — cliquez sur ▸ pour afficher les lignes du carnet
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="bg-[#1e3a5f] text-white">
+                  <thead className="sticky top-0 z-10 bg-[#1e3a5f] text-white shadow-xs">
                     <tr>
                       <th className="px-2 py-2 text-center w-8"></th>
                       <th className="px-2.5 py-2 text-center">Poste</th>
@@ -6494,9 +6494,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
               </div>
             ) : (
               <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-                <div className="overflow-x-auto">
+                <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                   <table className="w-full text-xs border-collapse min-w-[880px]">
-                    <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-600">
+                    <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 shadow-xs">
                       <tr>
                         <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">
                           N° EA
@@ -7107,9 +7107,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="bg-[#1e3a5f] text-white">
+                  <thead className="sticky top-0 z-10 bg-[#1e3a5f] text-white shadow-xs">
                     <tr>
                       <th className="px-2 py-2 text-center">Poste</th>
                       <th className="px-2 py-2 text-left">Description</th>
@@ -8209,9 +8209,9 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
                       Masquer les grilles calendrier à l’impression
                     </label>
                   </div>
-                  <div className="overflow-x-auto">
+                  <div className="overflow-auto max-h-[calc(100vh-145px)] print:overflow-visible print:max-h-none">
                     <table className="w-full text-xs border-collapse">
-                      <thead className="bg-[#1e3a5f] text-white">
+                      <thead className="sticky top-0 z-10 bg-[#1e3a5f] text-white shadow-xs">
                         <tr>
                           <th className="px-2 py-2 text-left">Mois</th>
                           <th className="px-2 py-2 text-center">J. Cal</th>
@@ -8356,11 +8356,11 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
   };
 
   return (
-    <div className="min-h-[82vh] bg-slate-100 rounded-xl border border-slate-300/90 flex flex-col overflow-hidden">
-      {/* HEADER STICKY PROJECTCONTROLLER V2.0 */}
-      <header className="no-print sticky top-0 z-20 shadow-xs">
+    <div className="min-h-[82vh] bg-slate-100 rounded-xl border border-slate-300/90 flex flex-col overflow-x-clip">
+      {/* HEADER PROJECTCONTROLLER V2.0 — seule la ligne des 7 onglets reste figée */}
+      <header className="no-print">
         {/* Bandeau supérieur bleu INASEP ProjectController V2.0 */}
-        <div className="bg-[#1e3a5f] text-white px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#1e3a5f] text-white px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 rounded-t-xl">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -8480,34 +8480,39 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
           </div>
         </div>
 
-        {/* Barre secondaire : 7 Onglets + Outils rapides ProjectController */}
-        <div className="bg-white border-b border-slate-300 px-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-2">
-          <nav className="flex items-center gap-0.5 overflow-x-auto" aria-label="Onglets ProjectController">
-            {TAB_DEFS.map((t) => {
-              const Icon = t.icon;
-              const isAct = activeTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    commitAndFlushBeforeNav(activeProject.id);
-                    setActiveTab(t.id);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    isAct
-                      ? 'border-[#0B4499] text-[#0B4499] bg-sky-50/70'
-                      : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+      </header>
 
-          <div className="flex flex-wrap items-start gap-1.5 py-1.5">
+      {/* Ligne des 7 onglets figée sous l'entête principal */}
+      <div className="no-print sticky top-16 z-20 bg-white border-b border-slate-300 shadow-xs px-3.5 sm:px-5">
+        <nav className="flex items-center gap-0.5 overflow-x-auto" aria-label="Onglets ProjectController">
+          {TAB_DEFS.map((t) => {
+            const Icon = t.icon;
+            const isAct = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  commitAndFlushBeforeNav(activeProject.id);
+                  setActiveTab(t.id);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  isAct
+                    ? 'border-[#0B4499] text-[#0B4499] bg-sky-50/70'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Barre d'outils rapides (défile avec le contenu) */}
+      <div className="no-print bg-white border-b border-slate-200 px-3.5 sm:px-5">
+        <div className="flex flex-wrap items-start gap-1.5 py-1.5">
             <input
               ref={gestionJsonImportRef}
               type="file"
@@ -8669,13 +8674,12 @@ export const ProjectControlerWorkspaceView: React.FC<ProjectControlerWorkspaceVi
               >
                 Lot…
               </button>
-            </div>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* CORPS PRINCIPAL */}
-      <main className={`flex-1 p-4 sm:p-5 ${lotPrintConfig ? 'hidden print:hidden' : ''}`}>
+      <main className={`flex-1 p-4 sm:p-5 rounded-b-xl ${lotPrintConfig ? 'hidden print:hidden' : ''}`}>
         {renderTabContent(activeTab)}
         <div className="text-right text-[10px] text-slate-400 italic mt-4">
           © ProjectController-F.Pirquin-INASEP

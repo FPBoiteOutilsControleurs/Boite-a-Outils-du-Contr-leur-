@@ -3937,28 +3937,29 @@ export default function App() {
     } catch (error) {
       let enrichedError: unknown = error;
       try {
-        const [ctrlSnap, projSnap] = await Promise.all([
+        const [ctrlSnap, projSnap, entrySnap] = await Promise.all([
           getDoc(doc(db, 'controllers', uid)).catch(() => null),
           targetProjectId === 'general'
             ? Promise.resolve(null)
             : getDoc(doc(db, 'controllers', uid, 'projects', targetProjectId)).catch(
                 () => null
               ),
+          getDoc(doc(db, 'controllers', uid, 'jdtEntries', id)).catch(() => null),
         ]);
         const baseMsg = error instanceof Error ? error.message : String(error);
-        const diag = `ctrlExists=${ctrlSnap ? ctrlSnap.exists() : 'err'},projExists=${
+        const entryExists = entrySnap ? entrySnap.exists() : 'err';
+        const op = entrySnap?.exists() ? 'updateDoc' : 'setDoc';
+        const diag = `op=${op},id=${id},projId=${targetProjectId},entryExists=${entryExists},prio=${Boolean(
+          priorityTarget
+        )},emailVerified=${Boolean(auth.currentUser?.emailVerified)},ctrlExists=${
+          ctrlSnap ? ctrlSnap.exists() : 'err'
+        },projExists=${
           targetProjectId === 'general'
             ? 'general'
             : projSnap
             ? projSnap.exists()
             : 'err'
-        },projIdSafe=${
-          targetProjectId.length > 0 &&
-          targetProjectId.length <= 128 &&
-          !targetProjectId.includes('/')
-        },projIdCharsValid=${/^[a-zA-Z0-9_-]+$/.test(
-          targetProjectId
-        )},atmoLen=${cleanAtmo.length},ouvLen=${cleanOuvriers.length},status=${safeStatus},specialType=${safeSpecialType}`;
+        },atmoLen=${cleanAtmo.length},ouvLen=${cleanOuvriers.length},status=${safeStatus},specialType=${safeSpecialType}`;
         enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
       } catch {
         // fallback to original error
