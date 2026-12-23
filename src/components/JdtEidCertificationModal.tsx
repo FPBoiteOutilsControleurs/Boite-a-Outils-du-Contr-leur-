@@ -2,8 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
+  FileArchive,
   FileCheck2,
   Loader2,
   ShieldAlert,
@@ -15,7 +18,9 @@ import { JdtEntry, PcDossierMeta, Project } from '../types';
 import {
   computeCanonicalJdtDigest,
   generateSignableBatchJdtPdfBlob,
+  generateSignableIndividualJdtZipBlob,
   generateSignableJdtPdfBlob,
+  generateSignableWeeklyJdtZipBlob,
   VerifiedEidPdfReport,
   VerifiedPdfSignatureInfo,
   verifyEidSignedPdf,
@@ -39,6 +44,14 @@ interface JdtEidCertificationModalProps {
   }) => Promise<void>;
 }
 
+interface MultiFileVerificationItem {
+  report: VerifiedEidPdfReport;
+  matchedEntries: JdtEntry[];
+  exactCount: number;
+  validSig: VerifiedPdfSignatureInfo | null;
+  secondValidSig?: VerifiedPdfSignatureInfo;
+}
+
 export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> = ({
   open,
   entries,
@@ -51,21 +64,32 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [canonicalDigests, setCanonicalDigests] = useState<Record<string, string>>({});
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [generatingZipMode, setGeneratingZipMode] = useState<'week' | 'unit' | null>(null);
+  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [pdfDownloaded, setPdfDownloaded] = useState(false);
   const [verifyingPdf, setVerifyingPdf] = useState(false);
+  const [verifyProgress, setVerifyProgress] = useState<{ done: number; total: number } | null>(null);
   const [verifyReport, setVerifyReport] = useState<VerifiedEidPdfReport | null>(null);
+  const [multiReports, setMultiReports] = useState<MultiFileVerificationItem[]>([]);
+  const [showAllSigs, setShowAllSigs] = useState(false);
   const [selectedCtrlIdx, setSelectedCtrlIdx] = useState<number>(0);
   const [applySecondAsEntrepreneur, setApplySecondAsEntrepreneur] = useState<boolean>(true);
   const [savingCert, setSavingCert] = useState(false);
+  const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
       setPdfDownloaded(false);
       setVerifyReport(null);
+      setMultiReports([]);
+      setShowAllSigs(false);
       setErrorMsg(null);
       setSelectedCtrlIdx(0);
       setApplySecondAsEntrepreneur(true);
+      setZipProgress(null);
+      setVerifyProgress(null);
+      setSaveProgress(null);
       return;
     }
     let cancelled = false;
@@ -119,7 +143,20 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
   if (!open || entries.length === 0) return null;
 
   const isBatch = entries.length > 1;
+  const isMultiMode = multiReports.length > 0;
+  const readyMultiItems = multiReports.filter(
+    (item) => item.matchedEntries.length > 0 && item.validSig?.mathValid
+  );
+  const readyMultiEntryCount = readyMultiItems.reduce(
+    (sum, item) => sum + item.matchedEntries.length,
+    0
+  );
+  const invalidOrUnmatchedMulti = multiReports.filter(
+    (item) => item.matchedEntries.length === 0 || !item.validSig?.mathValid
+  );
+
   const userSigs = verifyReport?.userSignatures || [];
+  const validUserSigsCount = userSigs.filter((s) => s.mathValid).length;
   const selectedCtrlSig = userSigs[selectedCtrlIdx] || userSigs[0] || null;
   const secondValidSig =
     userSigs.length > 1
@@ -159,35 +196,162 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
     }
   };
 
-  const handleInspectSignedPdf = async (file: File) => {
+  const handleDownloadWeeklyZip = async () => {
     setErrorMsg(null);
-    setVerifyReport(null);
-    setVerifyingPdf(true);
+    setGeneratingZipMode('week');
+    setZipProgress(null);
     try {
-      const ab = await file.arrayBuffer();
-      const report = await verifyEidSignedPdf(ab, file.name);
-      if (report.userSignatures.length === 0) {
-        setErrorMsg(
-          'Aucune signature numérique PKCS#7 / eID détectée dans ce PDF. Vérifiez que le document a bien été signé via esign.belgium.be ou Adobe Acrobat Reader + lecteur eID avant de l’importer.'
-        );
-      }
-      setVerifyReport(report);
-      const firstValidIdx = report.userSignatures.findIndex((s) => s.mathValid);
-      setSelectedCtrlIdx(firstValidIdx >= 0 ? firstValidIdx : 0);
+      const res = await generateSignableWeeklyJdtZipBlob({
+        entries,
+        project,
+        meta,
+        controllerName,
+        onProgress: (done, total) => setZipProgress({ done, total }),
+      });
+      setCanonicalDigests(res.digestsByEntryId);
+      downloadBlobFile(res.blob, res.fileName);
+      setPdfDownloaded(true);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Erreur lors de l’analyse cryptographique du PDF.'
+        err instanceof Error ? err.message : 'Impossible de générer le ZIP par semaine.'
+      );
+    } finally {
+      setGeneratingZipMode(null);
+      setZipProgress(null);
+    }
+  };
+
+  const handleDownloadIndividualZip = async () => {
+    setErrorMsg(null);
+    setGeneratingZipMode('unit');
+    setZipProgress({ done: 0, total: entries.length });
+    try {
+      const res = await generateSignableIndividualJdtZipBlob({
+        entries,
+        project,
+        meta,
+        controllerName,
+        onProgress: (done, total) => setZipProgress({ done, total }),
+      });
+      setCanonicalDigests(res.digestsByEntryId);
+      downloadBlobFile(res.blob, res.fileName);
+      setPdfDownloaded(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Impossible de générer le ZIP de PDF individuels.'
+      );
+    } finally {
+      setGeneratingZipMode(null);
+      setZipProgress(null);
+    }
+  };
+
+  const handleInspectSignedFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    setErrorMsg(null);
+    setVerifyReport(null);
+    setMultiReports([]);
+    setShowAllSigs(false);
+    setVerifyingPdf(true);
+
+    try {
+      if (files.length === 1) {
+        const file = files[0];
+        const ab = await file.arrayBuffer();
+        const report = await verifyEidSignedPdf(ab, file.name);
+        if (report.userSignatures.length === 0) {
+          setErrorMsg(
+            'Aucune signature numérique PKCS#7 / eID détectée dans ce PDF. Vérifiez que le document a bien été signé via Adobe Acrobat Reader, PDF-XChange ou esign.belgium.be avant de l’importer.'
+          );
+        }
+        setVerifyReport(report);
+        const firstValidIdx = report.userSignatures.findIndex((s) => s.mathValid);
+        setSelectedCtrlIdx(firstValidIdx >= 0 ? firstValidIdx : 0);
+        return;
+      }
+
+      // Mode multi-fichiers : associer chaque PDF individuel signé à sa fiche JDT via BOC-JDT-REF
+      const entryById = new Map(entries.map((e) => [e.id, e]));
+      const results: MultiFileVerificationItem[] = [];
+      setVerifyProgress({ done: 0, total: files.length });
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ab = await file.arrayBuffer();
+        const report = await verifyEidSignedPdf(ab, file.name);
+        const matchedMap = new Map<string, JdtEntry>();
+        let exactCount = 0;
+
+        for (const ref of report.embeddedRefs) {
+          const found = entryById.get(ref.entryId);
+          if (found) {
+            matchedMap.set(found.id, found);
+            const expected = (canonicalDigests[found.id] || '')
+              .slice(0, ref.shortDigest.length)
+              .toUpperCase();
+            if (expected && ref.shortDigest.toUpperCase() === expected) {
+              exactCount += 1;
+            }
+          }
+        }
+
+        const validSig = report.userSignatures.find((s) => s.mathValid) || null;
+        const secondSig = validSig
+          ? report.userSignatures.find((s) => s !== validSig && s.mathValid)
+          : undefined;
+
+        results.push({
+          report,
+          matchedEntries: Array.from(matchedMap.values()),
+          exactCount,
+          validSig,
+          secondValidSig: secondSig,
+        });
+        setVerifyProgress({ done: i + 1, total: files.length });
+      }
+
+      setMultiReports(results);
+      if (results.every((r) => !r.validSig)) {
+        setErrorMsg('Aucune signature numérique PKCS#7 / eID valide détectée dans les fichiers importés.');
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Erreur lors de l’analyse cryptographique du ou des PDF.'
       );
     } finally {
       setVerifyingPdf(false);
+      setVerifyProgress(null);
     }
   };
 
   const handleConfirm = async () => {
-    if (!verifyReport || !selectedCtrlSig || !selectedCtrlSig.mathValid) return;
     setErrorMsg(null);
     setSavingCert(true);
     try {
+      if (isMultiMode) {
+        if (readyMultiItems.length === 0) return;
+        setSaveProgress({ done: 0, total: readyMultiItems.length });
+        for (let i = 0; i < readyMultiItems.length; i++) {
+          const item = readyMultiItems[i];
+          const itemDigests: Record<string, string> = {};
+          for (const e of item.matchedEntries) {
+            itemDigests[e.id] = canonicalDigests[e.id] || '';
+          }
+          await onApplyEidCertification({
+            entries: item.matchedEntries,
+            controleurSig: item.validSig!,
+            entrepreneurSig:
+              applySecondAsEntrepreneur && item.secondValidSig ? item.secondValidSig : undefined,
+            pdfSha256: item.report.pdfSha256,
+            canonicalDigests: itemDigests,
+          });
+          setSaveProgress({ done: i + 1, total: readyMultiItems.length });
+        }
+        onClose();
+        return;
+      }
+
+      if (!verifyReport || !selectedCtrlSig || !selectedCtrlSig.mathValid) return;
       await onApplyEidCertification({
         entries,
         controleurSig: selectedCtrlSig,
@@ -205,8 +369,16 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
       );
     } finally {
       setSavingCert(false);
+      setSaveProgress(null);
     }
   };
+
+  const canConfirm = isMultiMode
+    ? readyMultiItems.length > 0 && !savingCert
+    : Boolean(selectedCtrlSig?.mathValid && !savingCert);
+
+  const visibleSigs =
+    userSigs.length > 5 && !showAllSigs ? userSigs.slice(0, 3) : userSigs;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-3 sm:p-4">
@@ -224,7 +396,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
               <p className="text-xs text-slate-500 truncate">
                 {project.code} ·{' '}
                 {isBatch
-                  ? `${entries.length} journaux sélectionnés`
+                  ? `${entries.length} journaux sélectionnés (2 champs eID par page)`
                   : `Journal N° ${entries[0].journalNum} du ${formatDateFrShort(entries[0].date)}`}
               </p>
             </div>
@@ -251,7 +423,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
           <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                1. Télécharger le PDF officiel B.O.C à signer
+                1. Télécharger les fichiers prêts à signer (champ eID pré-placé)
               </div>
               {pdfDownloaded && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">
@@ -261,12 +433,12 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
               )}
             </div>
             <p className="text-slate-600 leading-relaxed">
-              Le PDF généré intègre l’empreinte SHA-256 canonique {isBatch ? 'des journaux' : 'du journal'} pour garantir qu’aucune donnée n’a été altérée avant la signature.
+              Chaque page intègre <strong>2 champs de signature eID pré-positionnés</strong> : 1 dans <em>Le préposé à la surveillance</em> (<code>Sig_Ctrl_JDT_…</code>) puis 1 dans <em>L’entrepreneur / Conducteur</em> (<code>Sig_Ent_JDT_…</code>).
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={generatingPdf}
+                disabled={generatingPdf || Boolean(generatingZipMode)}
                 onClick={() => void handleDownloadPdf()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0a5b9c] hover:bg-[#063f6e] text-white font-bold cursor-pointer disabled:opacity-50"
               >
@@ -276,9 +448,43 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                   <Download className="w-4 h-4" />
                 )}
                 {isBatch
-                  ? `Télécharger le lot PDF (${entries.length} JDT)`
+                  ? `PDF groupé (${entries.length} × 2 champs)`
                   : `Télécharger le PDF JDT N° ${entries[0].journalNum}`}
               </button>
+              {isBatch && (
+                <>
+                  <button
+                    type="button"
+                    disabled={generatingPdf || Boolean(generatingZipMode)}
+                    onClick={() => void handleDownloadWeeklyZip()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-600/40 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {generatingZipMode === 'week' ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <FileArchive className="w-4 h-4" />
+                    )}
+                    {generatingZipMode === 'week' && zipProgress
+                      ? `Semaines (${zipProgress.done}/${zipProgress.total})…`
+                      : 'ZIP par semaine (1 PDF/sem.)'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={generatingPdf || Boolean(generatingZipMode)}
+                    onClick={() => void handleDownloadIndividualZip()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#0a5b9c]/35 bg-white hover:bg-[#0a5b9c]/5 text-[#0a5b9c] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {generatingZipMode === 'unit' ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <FileArchive className="w-4 h-4" />
+                    )}
+                    {generatingZipMode === 'unit' && zipProgress
+                      ? `ZIP (${zipProgress.done}/${zipProgress.total})…`
+                      : `ZIP individuels (${entries.length} PDF)`}
+                  </button>
+                </>
+              )}
               {!isBatch && canonicalDigests[entries[0].id] && (
                 <span className="font-mono text-[10px] text-slate-500 bg-slate-100 px-2 py-1 rounded">
                   SHA-256 : {canonicalDigests[entries[0].id].slice(0, 20)}…
@@ -290,10 +496,13 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
           {/* Étape 2 */}
           <div className="rounded-xl border border-slate-200 p-3.5 space-y-2 bg-slate-50/70">
             <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-              2. Signer le PDF avec votre carte eID + code PIN
+              2. Signer sans rouvrir le fichier (Préposé puis Conducteur)
             </div>
             <p className="text-slate-600 leading-relaxed">
-              Signez le fichier PDF téléchargé avec votre lecteur de carte d’identité belge via le portail fédéral <strong>eSign (SPF BOSA)</strong> ou dans <strong>Adobe Acrobat Reader</strong> (Outils → Certificats → Signer numériquement).
+              Ouvrez le PDF (groupé ou d’une semaine) dans <strong>Adobe Acrobat Reader</strong>, <strong>PDF-XChange Editor</strong> ou <strong>Foxit</strong>. Dans le panneau <em>Signatures</em>, tous les champs <strong>Préposé</strong> (<code>Sig_Ctrl_…</code>) sont regroupés en premier, suivis de tous les champs <strong>Conducteur</strong> (<code>Sig_Ent_…</code>) : enchaînez vos signatures (PIN demandé 1 fois par signature) <strong>sans fermer ni rouvrir le PDF</strong>.
+            </p>
+            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+              Astuce : dans <strong>PDF-XChange Editor</strong>, toutes les signatures se posent à la suite et le fichier n’est sauvegardé qu’une fois à la fin. Dans Acrobat Reader, acceptez l’enregistrement sur le même fichier (<em>Ctrl+S</em>) et restez sur le document ouvert.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <a
@@ -306,7 +515,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                 Ouvrir esign.belgium.be (SPF BOSA)
               </a>
               <span className="text-[11px] text-slate-500">
-                Votre code PIN eID reste strictement sur votre carte / lecteur matériel.
+                Votre code PIN eID reste strictement sur votre lecteur matériel.
               </span>
             </div>
           </div>
@@ -314,18 +523,19 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
           {/* Étape 3 */}
           <div className="rounded-xl border border-slate-200 p-3.5 space-y-3">
             <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-              3. Importer le PDF signé eID pour vérification cryptographique
+              3. Importer le PDF groupé signé (ou plusieurs PDF individuels signés)
             </div>
 
             <input
               ref={fileInputRef}
               type="file"
               accept="application/pdf,.pdf"
+              multiple
               className="hidden"
               onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void handleInspectSignedPdf(file);
+                const list = e.target.files ? Array.from(e.target.files) : [];
+                if (list.length > 0) {
+                  void handleInspectSignedFiles(list);
                   e.target.value = '';
                 }
               }}
@@ -341,24 +551,91 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                 <>
                   <Loader2 className="w-5 h-5 text-[#0a5b9c] animate-spin" />
                   <span className="font-bold text-slate-800">
-                    Vérification cryptographique CMS / PKCS#7 en cours…
+                    {verifyProgress
+                      ? `Vérification cryptographique (${verifyProgress.done}/${verifyProgress.total})…`
+                      : 'Vérification cryptographique CMS / PKCS#7 en cours…'}
                   </span>
                 </>
               ) : (
                 <>
                   <Upload className="w-5 h-5 text-[#0a5b9c]" />
                   <span className="font-bold text-slate-900">
-                    Sélectionner le PDF signé avec votre eID
+                    Sélectionner le PDF signé (ou un lot de PDF individuels signés)
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    Contrôle WebCrypto du bloc PKCS#7 (/ByteRange) et extraction du certificat X.509
+                    Contrôle WebCrypto de chaque bloc PKCS#7 (/ByteRange) et extraction des certificats X.509
                   </span>
                 </>
               )}
             </button>
 
-            {/* Rapport de vérification */}
-            {verifyReport && (
+            {/* Rapport multi-fichiers */}
+            {isMultiMode && (
+              <div className="space-y-2 pt-1">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <FileCheck2 className="w-4 h-4 text-[#0a5b9c]" />
+                      {multiReports.length} PDF analysé(s)
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                      {readyMultiEntryCount} JDT prêt(s) à certifier
+                    </span>
+                  </div>
+                  {invalidOrUnmatchedMulti.length > 0 && (
+                    <div className="rounded-lg bg-amber-100 text-amber-950 px-2.5 py-1.5 text-[11px] font-semibold flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-700" />
+                      <span>
+                        {invalidOrUnmatchedMulti.length} fichier(s) ignoré(s) (non associé à une fiche de ce lot ou sans signature valide).
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white">
+                  {multiReports.map((item, idx) => {
+                    const ok = Boolean(item.matchedEntries.length > 0 && item.validSig?.mathValid);
+                    const label =
+                      item.matchedEntries.length === 1
+                        ? `JDT N° ${item.matchedEntries[0].journalNum} (${formatDateFrShort(item.matchedEntries[0].date)})`
+                        : item.matchedEntries.length > 1
+                        ? `${item.report.fileName} (${item.matchedEntries.length} JDT)`
+                        : item.report.fileName;
+                    return (
+                      <div
+                        key={`multi-${item.report.pdfSha256}-${idx}`}
+                        className="px-3 py-2 flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{label}</div>
+                          <div className="text-slate-500 truncate">
+                            {item.validSig
+                              ? `${item.validSig.signerDisplayName}${item.validSig.belgianEidDetected ? ' · eID' : ''}`
+                              : 'Aucune signature valide'}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded font-bold shrink-0 ${
+                            ok
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {ok
+                            ? item.exactCount === item.matchedEntries.length
+                              ? 'Exact'
+                              : 'Valide'
+                            : 'Ignoré'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Rapport de vérification mono-fichier */}
+            {verifyReport && !isMultiMode && (
               <div className="space-y-2.5 pt-1">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -370,6 +647,34 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                       SHA-256 PDF : {verifyReport.pdfSha256.slice(0, 18)}…
                     </span>
                   </div>
+
+                  {userSigs.length > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                      <span>
+                        {validUserSigsCount}/{userSigs.length} signature(s) PKCS#7 valide(s) détectée(s)
+                        {isBatch && userSigs.length >= entries.length
+                          ? ' — couverture complète des JDT.'
+                          : ''}
+                      </span>
+                      {userSigs.length > 5 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllSigs((v) => !v)}
+                          className="inline-flex items-center gap-1 text-[#0a5b9c] font-bold cursor-pointer"
+                        >
+                          {showAllSigs ? (
+                            <>
+                              Réduire <ChevronUp className="w-3.5 h-3.5" />
+                            </>
+                          ) : (
+                            <>
+                              Tout afficher ({userSigs.length}) <ChevronDown className="w-3.5 h-3.5" />
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {refMatchInfo && (
                     <div
@@ -408,7 +713,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                   )}
                 </div>
 
-                {userSigs.map((sig, idx) => {
+                {visibleSigs.map((sig, idx) => {
                   const isSelectedCtrl = idx === selectedCtrlIdx;
                   return (
                     <div
@@ -510,7 +815,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
                   );
                 })}
 
-                {secondValidSig && (
+                {secondValidSig && userSigs.length <= 5 && (
                   <label className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-950 cursor-pointer">
                     <input
                       type="checkbox"
@@ -543,7 +848,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
             </button>
             <button
               type="button"
-              disabled={!selectedCtrlSig?.mathValid || savingCert}
+              disabled={!canConfirm}
               onClick={() => void handleConfirm()}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
             >
@@ -552,7 +857,11 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
               ) : (
                 <ShieldCheck className="w-4 h-4" />
               )}
-              {isBatch
+              {saveProgress
+                ? `Enregistrement (${saveProgress.done}/${saveProgress.total})…`
+                : isMultiMode
+                ? `Certifier eID (${readyMultiEntryCount} JDT)`
+                : isBatch
                 ? `Certifier eID (${entries.length} JDT)`
                 : 'Enregistrer la certification eID'}
             </button>

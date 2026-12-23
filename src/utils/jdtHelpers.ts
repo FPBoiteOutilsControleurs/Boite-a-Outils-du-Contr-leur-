@@ -238,11 +238,20 @@ export function formatJdtEntryLabel(entry: JdtEntry): string {
   return formatDateFrShort(entry.date);
 }
 
+const HOUR_ONLY_METIER_RE = /^\d+(?:[.,]\d+)?\s*(?:h|hr|hrs|heure|heures)\.?$/i;
+
+export function normalizeOuvrierMetier(raw: string): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (HOUR_ONLY_METIER_RE.test(trimmed)) return 'Homme';
+  return trimmed;
+}
+
 export function parseOuvriersFromEntry(entry: JdtEntry): JdtOuvrierRow[] {
   if (Array.isArray(entry.ouvriersList) && entry.ouvriersList.length > 0) {
     return entry.ouvriersList.map((r) => ({
       firme: r.firme || '',
-      metier: r.metier || '',
+      metier: normalizeOuvrierMetier(r.metier || ''),
       nbre: Number(r.nbre) || 0,
     }));
   }
@@ -255,9 +264,13 @@ export function parseOuvriersFromEntry(entry: JdtEntry): JdtOuvrierRow[] {
     .map((line) => {
       const m = line.match(/^(.+?)\s*:\s*(.+?)\s*\((\d+)\)$/);
       if (m) {
-        return { firme: m[1].trim(), metier: m[2].trim(), nbre: parseInt(m[3], 10) || 0 };
+        return {
+          firme: m[1].trim(),
+          metier: normalizeOuvrierMetier(m[2].trim()),
+          nbre: parseInt(m[3], 10) || 0,
+        };
       }
-      return { firme: '', metier: line, nbre: 1 };
+      return { firme: '', metier: normalizeOuvrierMetier(line), nbre: 1 };
     });
 }
 

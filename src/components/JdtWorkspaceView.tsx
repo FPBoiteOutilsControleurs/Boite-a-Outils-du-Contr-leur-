@@ -62,6 +62,7 @@ import {
   JDT_WEEKDAYS_SHORT,
   JdtSpellIssue,
   normalizeTimeStr,
+  normalizeOuvrierMetier,
   parseOuvriersFromEntry,
   resolveEntrySpecialKind,
   serializeOuvriersList,
@@ -322,16 +323,39 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
             : 'normal';
         const status =
           r.status === 'signed' || r.status === 'completed' ? r.status : 'draft';
+        let metierNormalized = false;
         const ouvriersList: JdtOuvrierRow[] = Array.isArray(r.ouvriersList)
           ? r.ouvriersList
               .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === 'object'))
               .slice(0, 15)
-              .map((row) => ({
-                firme: String(row.firme || '').slice(0, 120),
-                metier: String(row.metier || '').slice(0, 120),
-                nbre: Math.max(0, Math.min(5000, Math.round(Number(row.nbre) || 0))),
-              }))
+              .map((row) => {
+                const rawMetier = String(row.metier || '').slice(0, 120);
+                const cleanMetier = normalizeOuvrierMetier(rawMetier).slice(0, 120);
+                if (cleanMetier !== rawMetier.trim()) metierNormalized = true;
+                return {
+                  firme: String(row.firme || '').slice(0, 120),
+                  metier: cleanMetier,
+                  nbre: Math.max(0, Math.min(5000, Math.round(Number(row.nbre) || 0))),
+                };
+              })
           : [];
+        const rawSummary = String(r.ouvriersSummary || '').slice(0, 1000);
+        const normalizedSummary = metierNormalized
+          ? ouvriersList
+              .map((row) => `${row.firme || 'Entreprise'} : ${row.metier || 'Homme'} (${row.nbre})`)
+              .join('\n')
+              .slice(0, 1000)
+          : rawSummary
+              .split('\n')
+              .map((line) => {
+                const m = line.trim().match(/^(.+?)\s*:\s*(.+?)\s*\((\d+)\)$/);
+                if (m) {
+                  return `${m[1].trim()} : ${normalizeOuvrierMetier(m[2].trim())} (${m[3]})`;
+                }
+                return line;
+              })
+              .join('\n')
+              .slice(0, 1000);
         const etatAtmo = Array.isArray(r.etatAtmo)
           ? r.etatAtmo.map((x) => String(x || '').slice(0, 60)).filter(Boolean).slice(0, 12)
           : [];
@@ -364,7 +388,7 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
           specialType,
           prioritySource: r.prioritySource === 'feuille-delai' ? 'feuille-delai' : 'manual',
           ouvriersCount: Math.max(0, Math.min(5000, Math.round(Number(r.ouvriersCount) || 0))),
-          ouvriersSummary: String(r.ouvriersSummary || '').slice(0, 1000),
+          ouvriersSummary: normalizedSummary,
           ouvriersList,
           travaux: String(r.travaux || '').slice(0, 5000),
           materiel: String(r.materiel || '').slice(0, 2000),
@@ -2668,22 +2692,32 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
                 Archives hebdomadaires & Impressions A4 ({projEntries.length} pages)
               </h2>
               {projEntries.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    launchJdtPrint(
-                      projEntries.map((entry) => ({
-                        entry,
-                        project: activeProject,
-                        meta: activeMeta,
-                      }))
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0a5b9c] hover:bg-[#063f6e] text-white text-xs font-bold cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" />
-                  Tout imprimer ({projEntries.length} p.)
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void openEidCertModalForEntries(projEntries)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#0a5b9c]/35 bg-white hover:bg-[#0a5b9c]/5 text-[#0a5b9c] text-xs font-bold cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    Exporter eID (semaines / lot)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchJdtPrint(
+                        projEntries.map((entry) => ({
+                          entry,
+                          project: activeProject,
+                          meta: activeMeta,
+                        }))
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0a5b9c] hover:bg-[#063f6e] text-white text-xs font-bold cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                    Tout imprimer ({projEntries.length} p.)
+                  </button>
+                </div>
               )}
             </div>
 

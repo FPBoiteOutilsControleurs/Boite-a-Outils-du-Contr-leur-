@@ -1,8 +1,115 @@
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import jsPDF from 'jspdf';
+import JSZip from 'jszip';
+import { PDFArray, PDFDocument, PDFName, PDFRef, PDFString } from 'pdf-lib';
 import { JdtEntry, PcDossierMeta, Project } from '../types';
 import { formatDateFrShort, parseOuvriersFromEntry } from './jdtHelpers';
+
+const MM_TO_PT = 72 / 25.4;
+
+interface SignatureFieldSpec {
+  pageNumber: number; // 1-indexed
+  fieldName: string;
+  tooltip: string;
+  role: 'ctrl' | 'ent';
+  rectMm: { x: number; y: number; w: number; h: number };
+}
+
+interface RenderedJdtSignatureAnchor {
+  pageNumber: number;
+  sigRectMm: { x: number; y: number; w: number; h: number };
+  entSigRectMm: { x: number; y: number; w: number; h: number };
+}
+
+function buildSigFieldName(entry: JdtEntry, idx: number, role: 'ctrl' | 'ent'): string {
+  const num = String(entry.journalNum || idx + 1).padStart(3, '0');
+  const safeDate = (entry.date || '').replace(/[^0-9-]/g, '');
+  const safeId = (entry.id || String(idx + 1)).replace(/[^A-Za-z0-9_-]/g, '').slice(-12);
+  const prefix = role === 'ctrl' ? 'Sig_Ctrl_JDT' : 'Sig_Ent_JDT';
+  return `${prefix}_${num}_${safeDate}_${safeId}`;
+}
+
+function getIsoWeekKeyForFile(iso: string): string {
+  const m = (iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return 'AUTRES';
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const dayNum = (dt.getDay() + 6) % 7;
+  const thursday = new Date(dt);
+  thursday.setDate(dt.getDate() + 3 - dayNum);
+  const yearStart = new Date(thursday.getFullYear(), 0, 1);
+  const weekNo = Math.ceil(((thursday.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${thursday.getFullYear()}-S${String(weekNo).padStart(2, '0')}`;
+}
+
+async function injectEmptySignatureFieldsIntoPdf(
+  pdfBytes: ArrayBuffer,
+  specs: SignatureFieldSpec[]
+): Promise<Uint8Array> {
+  if (specs.length === 0) return new Uint8Array(pdfBytes);
+
+  const pdfDoc = await PDFDocument.load(pdfBytes);
+  const context = pdfDoc.context;
+  const pages = pdfDoc.getPages();
+  const fieldRefs: PDFRef[] = [];
+
+  for (const spec of specs) {
+    const page = pages[spec.pageNumber - 1];
+    if (!page) continue;
+    const pageHeightPt = page.getHeight();
+    const x1 = Number((spec.rectMm.x * MM_TO_PT).toFixed(2));
+    const x2 = Number(((spec.rectMm.x + spec.rectMm.w) * MM_TO_PT).toFixed(2));
+    const y1 = Number((pageHeightPt - (spec.rectMm.y + spec.rectMm.h) * MM_TO_PT).toFixed(2));
+    const y2 = Number((pageHeightPt - spec.rectMm.y * MM_TO_PT).toFixed(2));
+
+    const widgetDict = context.obj({
+      Type: PDFName.of('Annot'),
+      Subtype: PDFName.of('Widget'),
+      FT: PDFName.of('Sig'),
+      T: PDFString.of(spec.fieldName),
+      TU: PDFString.of(spec.tooltip),
+      F: 132, // Print (4) + Locked (128)
+      Rect: [x1, y1, x2, y2],
+      P: page.ref,
+      BS: context.obj({
+        Type: PDFName.of('Border'),
+        W: 0.75,
+        S: PDFName.of('D'),
+        D: [3, 2],
+      }),
+      MK: context.obj(
+        spec.role === 'ent'
+          ? {
+              BC: [0.02, 0.47, 0.34],
+              BG: [0.935, 0.99, 0.965],
+            }
+          : {
+              BC: [0.039, 0.357, 0.612],
+              BG: [0.945, 0.976, 1.0],
+            }
+      ),
+    });
+
+    const widgetRef = context.register(widgetDict);
+    fieldRefs.push(widgetRef);
+
+    const existingAnnots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+    if (existingAnnots) {
+      existingAnnots.push(widgetRef);
+    } else {
+      page.node.set(PDFName.of('Annots'), context.obj([widgetRef]));
+    }
+  }
+
+  if (fieldRefs.length > 0) {
+    const acroForm = context.obj({
+      Fields: fieldRefs,
+    });
+    pdfDoc.catalog.set(PDFName.of('AcroForm'), context.register(acroForm));
+  }
+
+  return pdfDoc.save({ useObjectStreams: false });
+}
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 Mo max par PDF
 const MAX_CMS_CONTENTS_BYTES = 2 * 1024 * 1024; // 2 Mo max par bloc PKCS#7
@@ -232,7 +339,7 @@ function renderSingleJdtOnDoc(params: {
   meta?: PcDossierMeta;
   controllerName?: string;
   canonicalShortHex: string;
-}): void {
+}): RenderedJdtSignatureAnchor {
   const { doc, fonts, logoDataUrl, entry, project, meta, controllerName, canonicalShortHex } =
     params;
 
@@ -1563,6 +1670,29 @@ function renderSingleJdtOnDoc(params: {
 
   y = sBodyBot;
   closeCurrentPageFrame(y);
+
+  const sigBoxX = ctrlX - 0.5;
+  const sigBoxW = Math.max(25, colX[6] - sigBoxX - 1.5);
+  const sigBoxY = sBodyTop + 1.5;
+  const sigBoxH = Math.max(12, sBodyBot - sBodyTop - 5.2);
+
+  const entSigBoxX = colX[6] + 2.0;
+  const entSigBoxW = Math.max(25, colX[9] - entSigBoxX - 1.5);
+  return {
+    pageNumber: doc.getNumberOfPages(),
+    sigRectMm: {
+      x: sigBoxX,
+      y: sigBoxY,
+      w: sigBoxW,
+      h: sigBoxH,
+    },
+    entSigRectMm: {
+      x: entSigBoxX,
+      y: sigBoxY,
+      w: entSigBoxW,
+      h: sigBoxH,
+    },
+  };
 }
 
 export async function generateSignableJdtPdfBlob(params: {
@@ -1586,7 +1716,7 @@ export async function generateSignableJdtPdfBlob(params: {
     creator: 'B.O.C — Boîte à Outils du Contrôleur',
   });
 
-  renderSingleJdtOnDoc({
+  const anchor = renderSingleJdtOnDoc({
     doc,
     fonts,
     logoDataUrl,
@@ -1616,11 +1746,29 @@ export async function generateSignableJdtPdfBlob(params: {
     doc.text(`Page ${p}/${pageCount}`, pw - 8, ph - 6.5, { align: 'right' });
   }
 
+  const rawArrayBuffer = doc.output('arraybuffer');
+  const withFieldBytes = await injectEmptySignatureFieldsIntoPdf(rawArrayBuffer, [
+    {
+      pageNumber: anchor.pageNumber,
+      fieldName: buildSigFieldName(entry, 0, 'ctrl'),
+      tooltip: `Signature eID Préposé à la surveillance — JDT N° ${entry.journalNum} (${entry.date})`,
+      role: 'ctrl',
+      rectMm: anchor.sigRectMm,
+    },
+    {
+      pageNumber: anchor.pageNumber,
+      fieldName: buildSigFieldName(entry, 0, 'ent'),
+      tooltip: `Contre-signature eID Conducteur / Entrepreneur — JDT N° ${entry.journalNum} (${entry.date})`,
+      role: 'ent',
+      rectMm: anchor.entSigRectMm,
+    },
+  ]);
+
   const cleanCode = (project.code || 'CHANTIER').replace(/[^\w.-]+/g, '_');
   const fileName = `JDT_${cleanCode}_J${String(entry.journalNum).padStart(3, '0')}_${entry.date}_A_SIGNER_eID.pdf`;
 
   return {
-    blob: doc.output('blob'),
+    blob: new Blob([withFieldBytes.slice().buffer], { type: 'application/pdf' }),
     fileName,
     canonicalDigest: fullHex,
   };
@@ -1631,12 +1779,14 @@ export async function generateSignableBatchJdtPdfBlob(params: {
   project: Project;
   meta?: PcDossierMeta;
   controllerName?: string;
+  fileNameOverride?: string;
 }): Promise<{
   blob: Blob;
   fileName: string;
   digestsByEntryId: Record<string, string>;
+  signatureFieldCount: number;
 }> {
-  const { entries, project, meta, controllerName } = params;
+  const { entries, project, meta, controllerName, fileNameOverride } = params;
   if (entries.length === 0) {
     throw new Error('Aucune page JDT sélectionnée pour le PDF à signer.');
   }
@@ -1666,9 +1816,11 @@ export async function generateSignableBatchJdtPdfBlob(params: {
     creator: 'B.O.C — Boîte à Outils du Contrôleur',
   });
 
+  const ctrlSpecs: SignatureFieldSpec[] = [];
+  const entSpecs: SignatureFieldSpec[] = [];
   sorted.forEach((entry, idx) => {
     if (idx > 0) doc.addPage();
-    renderSingleJdtOnDoc({
+    const anchor = renderSingleJdtOnDoc({
       doc,
       fonts,
       logoDataUrl,
@@ -1678,7 +1830,24 @@ export async function generateSignableBatchJdtPdfBlob(params: {
       controllerName,
       canonicalShortHex: digests[idx].shortHex,
     });
+    ctrlSpecs.push({
+      pageNumber: anchor.pageNumber,
+      fieldName: buildSigFieldName(entry, idx, 'ctrl'),
+      tooltip: `Signature eID Préposé à la surveillance — JDT N° ${entry.journalNum} (${entry.date})`,
+      role: 'ctrl',
+      rectMm: anchor.sigRectMm,
+    });
+    entSpecs.push({
+      pageNumber: anchor.pageNumber,
+      fieldName: buildSigFieldName(entry, idx, 'ent'),
+      tooltip: `Contre-signature eID Conducteur / Entrepreneur — JDT N° ${entry.journalNum} (${entry.date})`,
+      role: 'ent',
+      rectMm: anchor.entSigRectMm,
+    });
   });
+
+  // Regrouper d'abord tous les champs Préposé/Contrôleur, puis tous les champs Conducteur/Entrepreneur
+  const fieldSpecs: SignatureFieldSpec[] = [...ctrlSpecs, ...entSpecs];
 
   const pageCount = doc.getNumberOfPages();
   const pw = doc.internal.pageSize.getWidth();
@@ -1692,20 +1861,134 @@ export async function generateSignableBatchJdtPdfBlob(params: {
     doc.setFontSize(6.6);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `Lot B.O.C (${sorted.length} JDT) · ${project.code} · Signer avec eID`,
+      `Lot B.O.C (${sorted.length} JDT) · ${project.code} · Champs eID Préposé + Conducteur par page`,
       8,
       ph - 6.5
     );
     doc.text(`Page ${p}/${pageCount}`, pw - 8, ph - 6.5, { align: 'right' });
   }
 
+  const rawArrayBuffer = doc.output('arraybuffer');
+  const withFieldsBytes = await injectEmptySignatureFieldsIntoPdf(rawArrayBuffer, fieldSpecs);
+
   const cleanCode = (project.code || 'CHANTIER').replace(/[^\w.-]+/g, '_');
   const firstDate = sorted[0].date;
   const lastDate = sorted[sorted.length - 1].date;
-  const fileName = `LOT_${sorted.length}_JDT_${cleanCode}_${firstDate}_au_${lastDate}_A_SIGNER_eID.pdf`;
+  const fileName =
+    fileNameOverride ||
+    `LOT_${sorted.length}_JDT_${cleanCode}_${firstDate}_au_${lastDate}_A_SIGNER_eID.pdf`;
 
   return {
-    blob: doc.output('blob'),
+    blob: new Blob([withFieldsBytes.slice().buffer], { type: 'application/pdf' }),
+    fileName,
+    digestsByEntryId,
+    signatureFieldCount: fieldSpecs.length,
+  };
+}
+
+export async function generateSignableWeeklyJdtZipBlob(params: {
+  entries: JdtEntry[];
+  project: Project;
+  meta?: PcDossierMeta;
+  controllerName?: string;
+  onProgress?: (done: number, total: number) => void;
+}): Promise<{
+  blob: Blob;
+  fileName: string;
+  weekCount: number;
+  digestsByEntryId: Record<string, string>;
+}> {
+  const { entries, project, meta, controllerName, onProgress } = params;
+  if (entries.length === 0) {
+    throw new Error('Aucune page JDT sélectionnée.');
+  }
+  const sorted = [...entries].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.journalNum - b.journalNum
+  );
+  const byWeek = new Map<string, JdtEntry[]>();
+  for (const e of sorted) {
+    const wk = getIsoWeekKeyForFile(e.date);
+    const list = byWeek.get(wk) || [];
+    list.push(e);
+    byWeek.set(wk, list);
+  }
+  const weeks = Array.from(byWeek.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  const zip = new JSZip();
+  const digestsByEntryId: Record<string, string> = {};
+  const cleanCode = (project.code || 'CHANTIER').replace(/[^\w.-]+/g, '_');
+
+  for (let i = 0; i < weeks.length; i++) {
+    const [wkKey, wkEntries] = weeks[i];
+    const firstDate = wkEntries[0].date;
+    const lastDate = wkEntries[wkEntries.length - 1].date;
+    const pdfName = `${wkKey}_${cleanCode}_${wkEntries.length}JDT_${firstDate}_au_${lastDate}_A_SIGNER_eID.pdf`;
+    const res = await generateSignableBatchJdtPdfBlob({
+      entries: wkEntries,
+      project,
+      meta,
+      controllerName,
+      fileNameOverride: pdfName,
+    });
+    Object.assign(digestsByEntryId, res.digestsByEntryId);
+    zip.file(res.fileName, res.blob);
+    onProgress?.(i + 1, weeks.length);
+  }
+
+  const firstAll = sorted[0].date;
+  const lastAll = sorted[sorted.length - 1].date;
+  const fileName = `LOT_${weeks.length}_SEMAINES_${cleanCode}_${firstAll}_au_${lastAll}_eID.zip`;
+  const blob = await zip.generateAsync({ type: 'blob' });
+
+  return {
+    blob,
+    fileName,
+    weekCount: weeks.length,
+    digestsByEntryId,
+  };
+}
+
+export async function generateSignableIndividualJdtZipBlob(params: {
+  entries: JdtEntry[];
+  project: Project;
+  meta?: PcDossierMeta;
+  controllerName?: string;
+  onProgress?: (done: number, total: number) => void;
+}): Promise<{
+  blob: Blob;
+  fileName: string;
+  digestsByEntryId: Record<string, string>;
+}> {
+  const { entries, project, meta, controllerName, onProgress } = params;
+  if (entries.length === 0) {
+    throw new Error('Aucune page JDT sélectionnée.');
+  }
+  const sorted = [...entries].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.journalNum - b.journalNum
+  );
+  const zip = new JSZip();
+  const digestsByEntryId: Record<string, string> = {};
+
+  for (let i = 0; i < sorted.length; i++) {
+    const entry = sorted[i];
+    const single = await generateSignableJdtPdfBlob({
+      entry,
+      project,
+      meta,
+      controllerName,
+    });
+    digestsByEntryId[entry.id] = single.canonicalDigest;
+    zip.file(single.fileName, single.blob);
+    onProgress?.(i + 1, sorted.length);
+  }
+
+  const cleanCode = (project.code || 'CHANTIER').replace(/[^\w.-]+/g, '_');
+  const firstDate = sorted[0].date;
+  const lastDate = sorted[sorted.length - 1].date;
+  const fileName = `LOT_${sorted.length}_JDT_INDIVIDUELS_${cleanCode}_${firstDate}_au_${lastDate}_eID.zip`;
+  const blob = await zip.generateAsync({ type: 'blob' });
+
+  return {
+    blob,
     fileName,
     digestsByEntryId,
   };

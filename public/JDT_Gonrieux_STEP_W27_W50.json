@@ -37,11 +37,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 3,
-      "ouvriersSummary": "RT Travaux : 30 h (3)",
+      "ouvriersSummary": "RT Travaux : Homme (3)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "30 h",
+          "metier": "Homme",
           "nbre": 3
         }
       ],
@@ -80,11 +80,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 3,
-      "ouvriersSummary": "RT Travaux : 30 h (3)",
+      "ouvriersSummary": "RT Travaux : Homme (3)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "30 h",
+          "metier": "Homme",
           "nbre": 3
         }
       ],
@@ -123,11 +123,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 3,
-      "ouvriersSummary": "RT Travaux : 30 h (3)",
+      "ouvriersSummary": "RT Travaux : Homme (3)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "30 h",
+          "metier": "Homme",
           "nbre": 3
         }
       ],
@@ -166,16 +166,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 4,
-      "ouvriersSummary": "RT Travaux : 16 h (2)\nWarsco : 16 h (2)",
+      "ouvriersSummary": "RT Travaux : Homme (2)\nWarsco : Homme (2)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "16 h",
+          "metier": "Homme",
           "nbre": 2
         },
         {
           "firme": "Warsco",
-          "metier": "16 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -214,16 +214,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 3,
-      "ouvriersSummary": "RT Travaux : 20 h (2)\nJDN : 8 h (1)",
+      "ouvriersSummary": "RT Travaux : Homme (2)\nJDN : Homme (1)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         },
         {
           "firme": "JDN",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 1
         }
       ],
@@ -262,11 +262,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 2,
-      "ouvriersSummary": "RT Travaux : 20 h (2)",
+      "ouvriersSummary": "RT Travaux : Homme (2)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -410,11 +410,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 1,
-      "ouvriersSummary": "RT Travaux : 8 h (1)",
+      "ouvriersSummary": "RT Travaux : Homme (1)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 1
         }
       ],
@@ -453,11 +453,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 4,
-      "ouvriersSummary": "RT Travaux : 40 h (4)",
+      "ouvriersSummary": "RT Travaux : Homme (4)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "40 h",
+          "metier": "Homme",
           "nbre": 4
         }
       ],
@@ -496,11 +496,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 4,
-      "ouvriersSummary": "RT Travaux : 40 h (4)",
+      "ouvriersSummary": "RT Travaux : Homme (4)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "40 h",
+          "metier": "Homme",
           "nbre": 4
         }
       ],
@@ -539,16 +539,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 6,
-      "ouvriersSummary": "RT Travaux : 40 h (4)\nJDN : 18 h (2)",
+      "ouvriersSummary": "RT Travaux : Homme (4)\nJDN : Homme (2)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "40 h",
+          "metier": "Homme",
           "nbre": 4
         },
         {
           "firme": "JDN",
-          "metier": "18 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -587,16 +587,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 6,
-      "ouvriersSummary": "RT Travaux : 40 h (4)\nVidange Rary : 8 h (2)",
+      "ouvriersSummary": "RT Travaux : Homme (4)\nVidange Rary : Homme (2)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "40 h",
+          "metier": "Homme",
           "nbre": 4
         },
         {
           "firme": "Vidange Rary",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -635,16 +635,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 5,
-      "ouvriersSummary": "RT Travaux : 40 h (4)\nJDN : 8 h (1)",
+      "ouvriersSummary": "RT Travaux : Homme (4)\nJDN : Homme (1)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "40 h",
+          "metier": "Homme",
           "nbre": 4
         },
         {
           "firme": "JDN",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 1
         }
       ],
@@ -683,11 +683,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 3,
-      "ouvriersSummary": "RT Travaux : 30 h (3)",
+      "ouvriersSummary": "RT Travaux : Homme (3)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "30 h",
+          "metier": "Homme",
           "nbre": 3
         }
       ],
@@ -726,21 +726,21 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 10,
-      "ouvriersSummary": "RT Travaux : 20 h (2)\nVan Der Spek : 480 h (6)\nJDN : 20 h (2)",
+      "ouvriersSummary": "RT Travaux : Homme (2)\nVan Der Spek : Homme (6)\nJDN : Homme (2)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         },
         {
           "firme": "Van Der Spek",
-          "metier": "480 h",
+          "metier": "Homme",
           "nbre": 6
         },
         {
           "firme": "JDN",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -779,31 +779,31 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 7,
-      "ouvriersSummary": "RT Travaux : 20 h (2)\nVan Der Spek : 8 h (1)\nRDS : 16 h (2)\nJDN : 8 h (1)\nATK : 5 h (1)",
+      "ouvriersSummary": "RT Travaux : Homme (2)\nVan Der Spek : Homme (1)\nRDS : Homme (2)\nJDN : Homme (1)\nATK : Homme (1)",
       "ouvriersList": [
         {
           "firme": "RT Travaux",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         },
         {
           "firme": "Van Der Spek",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 1
         },
         {
           "firme": "RDS",
-          "metier": "16 h",
+          "metier": "Homme",
           "nbre": 2
         },
         {
           "firme": "JDN",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 1
         },
         {
           "firme": "ATK",
-          "metier": "5 h",
+          "metier": "Homme",
           "nbre": 1
         }
       ],
@@ -842,16 +842,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 110 h (11)\nBalteau : 1 h (1)",
+      "ouvriersSummary": "CNT Europe : Homme (11)\nBalteau : Homme (1)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         },
         {
           "firme": "Balteau",
-          "metier": "1 h",
+          "metier": "Homme",
           "nbre": 1
         }
       ],
@@ -890,11 +890,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 10,
-      "ouvriersSummary": "CNT Europe : 100 h (10)",
+      "ouvriersSummary": "CNT Europe : Homme (10)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "100 h",
+          "metier": "Homme",
           "nbre": 10
         }
       ],
@@ -933,11 +933,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 10,
-      "ouvriersSummary": "CNT Europe : 100 h (10)",
+      "ouvriersSummary": "CNT Europe : Homme (10)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "100 h",
+          "metier": "Homme",
           "nbre": 10
         }
       ],
@@ -976,16 +976,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 110 h (11)\nJDN : 8 h (1)",
+      "ouvriersSummary": "CNT Europe : Homme (11)\nJDN : Homme (1)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         },
         {
           "firme": "JDN",
-          "metier": "8 h",
+          "metier": "Homme",
           "nbre": 1
         }
       ],
@@ -1024,16 +1024,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 110 h (11)\nVidange Rary : 1 h (2)",
+      "ouvriersSummary": "CNT Europe : Homme (11)\nVidange Rary : Homme (2)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         },
         {
           "firme": "Vidange Rary",
-          "metier": "1 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -1072,16 +1072,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 110 h (11)\nRT Travaux : 20 h (2)",
+      "ouvriersSummary": "CNT Europe : Homme (11)\nRT Travaux : Homme (2)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         },
         {
           "firme": "RT Travaux",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -1120,16 +1120,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 100 h (10)\nRT Travaux : 20 h (2)",
+      "ouvriersSummary": "CNT Europe : Homme (10)\nRT Travaux : Homme (2)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "100 h",
+          "metier": "Homme",
           "nbre": 10
         },
         {
           "firme": "RT Travaux",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -1168,11 +1168,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1211,11 +1211,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 130 h (13)",
+      "ouvriersSummary": "CNT Europe : Homme (13)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "130 h",
+          "metier": "Homme",
           "nbre": 13
         }
       ],
@@ -1254,11 +1254,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1297,11 +1297,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 130 h (13)",
+      "ouvriersSummary": "CNT Europe : Homme (13)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "130 h",
+          "metier": "Homme",
           "nbre": 13
         }
       ],
@@ -1340,11 +1340,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1383,11 +1383,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 15,
-      "ouvriersSummary": "CNT Europe : 150 h (15)",
+      "ouvriersSummary": "CNT Europe : Homme (15)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "150 h",
+          "metier": "Homme",
           "nbre": 15
         }
       ],
@@ -1427,11 +1427,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1470,11 +1470,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 11,
-      "ouvriersSummary": "CNT Europe : 110 h (11)",
+      "ouvriersSummary": "CNT Europe : Homme (11)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         }
       ],
@@ -1513,11 +1513,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1556,11 +1556,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 130 h (13)",
+      "ouvriersSummary": "CNT Europe : Homme (13)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "130 h",
+          "metier": "Homme",
           "nbre": 13
         }
       ],
@@ -1599,11 +1599,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1642,11 +1642,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 11,
-      "ouvriersSummary": "CNT Europe : 110 h (11)",
+      "ouvriersSummary": "CNT Europe : Homme (11)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         }
       ],
@@ -1685,11 +1685,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1728,11 +1728,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 130 h (13)",
+      "ouvriersSummary": "CNT Europe : Homme (13)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "130 h",
+          "metier": "Homme",
           "nbre": 13
         }
       ],
@@ -1771,11 +1771,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 14,
-      "ouvriersSummary": "CNT Europe : 140 h (14)",
+      "ouvriersSummary": "CNT Europe : Homme (14)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "140 h",
+          "metier": "Homme",
           "nbre": 14
         }
       ],
@@ -1814,11 +1814,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1857,11 +1857,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -1901,11 +1901,11 @@
       "specialType": "intemperie",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 60 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "60 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -2018,11 +2018,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -2061,11 +2061,11 @@
       "specialType": "intemperie",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -2104,11 +2104,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 12,
-      "ouvriersSummary": "CNT Europe : 120 h (12)",
+      "ouvriersSummary": "CNT Europe : Homme (12)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         }
       ],
@@ -2147,11 +2147,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 9,
-      "ouvriersSummary": "CNT Europe : 90 h (9)",
+      "ouvriersSummary": "CNT Europe : Homme (9)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "90 h",
+          "metier": "Homme",
           "nbre": 9
         }
       ],
@@ -2190,11 +2190,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 10,
-      "ouvriersSummary": "CNT Europe : 100 h (10)",
+      "ouvriersSummary": "CNT Europe : Homme (10)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "100 h",
+          "metier": "Homme",
           "nbre": 10
         }
       ],
@@ -2268,11 +2268,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 9,
-      "ouvriersSummary": "CNT Europe : 90 h (9)",
+      "ouvriersSummary": "CNT Europe : Homme (9)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "90 h",
+          "metier": "Homme",
           "nbre": 9
         }
       ],
@@ -2311,11 +2311,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 9,
-      "ouvriersSummary": "CNT Europe : 90 h (9)",
+      "ouvriersSummary": "CNT Europe : Homme (9)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "90 h",
+          "metier": "Homme",
           "nbre": 9
         }
       ],
@@ -2354,11 +2354,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 9,
-      "ouvriersSummary": "CNT Europe : 90 h (9)",
+      "ouvriersSummary": "CNT Europe : Homme (9)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "90 h",
+          "metier": "Homme",
           "nbre": 9
         }
       ],
@@ -2397,11 +2397,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2440,11 +2440,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2483,11 +2483,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 7,
-      "ouvriersSummary": "CNT Europe : 70 h (7)",
+      "ouvriersSummary": "CNT Europe : Homme (7)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "70 h",
+          "metier": "Homme",
           "nbre": 7
         }
       ],
@@ -2526,11 +2526,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2569,11 +2569,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2612,11 +2612,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2655,11 +2655,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2698,11 +2698,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 8,
-      "ouvriersSummary": "CNT Europe : 80 h (8)",
+      "ouvriersSummary": "CNT Europe : Homme (8)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "80 h",
+          "metier": "Homme",
           "nbre": 8
         }
       ],
@@ -2741,11 +2741,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 17,
-      "ouvriersSummary": "CNT Europe : 170 h (17)",
+      "ouvriersSummary": "CNT Europe : Homme (17)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "170 h",
+          "metier": "Homme",
           "nbre": 17
         }
       ],
@@ -2784,11 +2784,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 17,
-      "ouvriersSummary": "CNT Europe : 170 h (17)",
+      "ouvriersSummary": "CNT Europe : Homme (17)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "170 h",
+          "metier": "Homme",
           "nbre": 17
         }
       ],
@@ -2827,11 +2827,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 11,
-      "ouvriersSummary": "CNT Europe : 110 h (11)",
+      "ouvriersSummary": "CNT Europe : Homme (11)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "110 h",
+          "metier": "Homme",
           "nbre": 11
         }
       ],
@@ -2870,11 +2870,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 17,
-      "ouvriersSummary": "CNT Europe : 170 h (17)",
+      "ouvriersSummary": "CNT Europe : Homme (17)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "170 h",
+          "metier": "Homme",
           "nbre": 17
         }
       ],
@@ -2913,11 +2913,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 17,
-      "ouvriersSummary": "CNT Europe : 170 h (17)",
+      "ouvriersSummary": "CNT Europe : Homme (17)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "170 h",
+          "metier": "Homme",
           "nbre": 17
         }
       ],
@@ -2956,11 +2956,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 9,
-      "ouvriersSummary": "CNT Europe : 90 h (9)",
+      "ouvriersSummary": "CNT Europe : Homme (9)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "90 h",
+          "metier": "Homme",
           "nbre": 9
         }
       ],
@@ -2999,11 +2999,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 10,
-      "ouvriersSummary": "CNT Europe : 100 h (10)",
+      "ouvriersSummary": "CNT Europe : Homme (10)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "100 h",
+          "metier": "Homme",
           "nbre": 10
         }
       ],
@@ -3042,11 +3042,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 130 h (13)",
+      "ouvriersSummary": "CNT Europe : Homme (13)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "130 h",
+          "metier": "Homme",
           "nbre": 13
         }
       ],
@@ -3085,11 +3085,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 14,
-      "ouvriersSummary": "CNT Europe : 140 h (14)",
+      "ouvriersSummary": "CNT Europe : Homme (14)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "140 h",
+          "metier": "Homme",
           "nbre": 14
         }
       ],
@@ -3128,16 +3128,16 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 14,
-      "ouvriersSummary": "CNT Europe : 120 h (12)\nVidange Rary : 24 h (2)",
+      "ouvriersSummary": "CNT Europe : Homme (12)\nVidange Rary : Homme (2)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "120 h",
+          "metier": "Homme",
           "nbre": 12
         },
         {
           "firme": "Vidange Rary",
-          "metier": "24 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
@@ -3176,11 +3176,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 13,
-      "ouvriersSummary": "CNT Europe : 130 h (13)",
+      "ouvriersSummary": "CNT Europe : Homme (13)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "130 h",
+          "metier": "Homme",
           "nbre": 13
         }
       ],
@@ -3219,11 +3219,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 14,
-      "ouvriersSummary": "CNT Europe : 140 h (14)",
+      "ouvriersSummary": "CNT Europe : Homme (14)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "140 h",
+          "metier": "Homme",
           "nbre": 14
         }
       ],
@@ -3262,11 +3262,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 14,
-      "ouvriersSummary": "CNT Europe : 140 h (14)",
+      "ouvriersSummary": "CNT Europe : Homme (14)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "140 h",
+          "metier": "Homme",
           "nbre": 14
         }
       ],
@@ -3305,11 +3305,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 9,
-      "ouvriersSummary": "CNT Europe : 45 h (9)",
+      "ouvriersSummary": "CNT Europe : Homme (9)",
       "ouvriersList": [
         {
           "firme": "CNT Europe",
-          "metier": "45 h",
+          "metier": "Homme",
           "nbre": 9
         }
       ],
@@ -3348,11 +3348,11 @@
       "specialType": "normal",
       "prioritySource": "manual",
       "ouvriersCount": 2,
-      "ouvriersSummary": "Vidange Rary : 20 h (2)",
+      "ouvriersSummary": "Vidange Rary : Homme (2)",
       "ouvriersList": [
         {
           "firme": "Vidange Rary",
-          "metier": "20 h",
+          "metier": "Homme",
           "nbre": 2
         }
       ],
