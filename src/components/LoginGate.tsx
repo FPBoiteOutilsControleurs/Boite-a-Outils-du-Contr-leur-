@@ -15,7 +15,6 @@ import {
 } from 'firebase/auth';
 import {
   auth,
-  captureGoogleCredentialToken,
   formatFirebaseAuthError,
   googleProvider,
 } from '../firebase';
@@ -43,8 +42,7 @@ export const LoginGate: React.FC = () => {
     setError(null);
     setInfo(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      captureGoogleCredentialToken(result);
+      await signInWithPopup(auth, googleProvider);
     } catch (err) {
       setError(formatFirebaseAuthError(err));
       setLoadingProvider(null);

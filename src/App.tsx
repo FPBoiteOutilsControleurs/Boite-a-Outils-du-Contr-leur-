@@ -4127,6 +4127,7 @@ export default function App() {
       ? entry.status
       : 'draft';
 
+    let lastSigKeys: string[] = [];
     try {
       const docRef = doc(db, 'controllers', uid, 'jdtEntries', id);
       const existingSnap = await getDoc(docRef);
@@ -4241,6 +4242,7 @@ export default function App() {
           : {}),
         updatedAt: serverTimestamp(),
       };
+      lastSigKeys = Object.keys(baseFields).filter((k) => k.startsWith('signed'));
       const writePayload = async (fields: Record<string, unknown>) => {
         if (existingSnap?.exists()) {
           await updateDoc(docRef, fields);
@@ -4290,20 +4292,28 @@ export default function App() {
       let enrichedError: unknown = error;
       try {
         const [ctrlSnap, projSnap, entrySnap] = await Promise.all([
-          getDoc(doc(db, 'controllers', uid)).catch(() => null),
+          getDocFromServer(doc(db, 'controllers', uid))
+            .catch(() => getDoc(doc(db, 'controllers', uid)))
+            .catch(() => null),
           targetProjectId === 'general'
             ? Promise.resolve(null)
-            : getDoc(doc(db, 'controllers', uid, 'projects', targetProjectId)).catch(
-                () => null
-              ),
-          getDoc(doc(db, 'controllers', uid, 'jdtEntries', id)).catch(() => null),
+            : getDocFromServer(doc(db, 'controllers', uid, 'projects', targetProjectId))
+                .catch(() => getDoc(doc(db, 'controllers', uid, 'projects', targetProjectId)))
+                .catch(() => null),
+          getDocFromServer(doc(db, 'controllers', uid, 'jdtEntries', id))
+            .catch(() => getDoc(doc(db, 'controllers', uid, 'jdtEntries', id)))
+            .catch(() => null),
         ]);
         const baseMsg = error instanceof Error ? error.message : String(error);
         const entryExists = entrySnap ? entrySnap.exists() : 'err';
         const op = entrySnap?.exists() ? 'updateDoc' : 'setDoc';
+        const authUid = auth.currentUser?.uid || '';
+        const authEmail = auth.currentUser?.email || '';
         const diag = `op=${op},id=${id},projId=${targetProjectId},entryExists=${entryExists},prio=${Boolean(
           priorityTarget
-        )},emailVerified=${Boolean(auth.currentUser?.emailVerified)},ctrlExists=${
+        )},authUid=${authUid},wsUid=${uid},sameUid=${authUid === uid},email=${authEmail},emailVerified=${Boolean(
+          auth.currentUser?.emailVerified
+        )},ctrlExists=${
           ctrlSnap ? ctrlSnap.exists() : 'err'
         },projExists=${
           targetProjectId === 'general'
@@ -4311,7 +4321,7 @@ export default function App() {
             : projSnap
             ? projSnap.exists()
             : 'err'
-        },atmoLen=${cleanAtmo.length},ouvLen=${cleanOuvriers.length},status=${safeStatus},specialType=${safeSpecialType}`;
+        },atmoLen=${cleanAtmo.length},ouvLen=${cleanOuvriers.length},status=${safeStatus},specialType=${safeSpecialType},sigKeys=${lastSigKeys.join('+') || 'none'}`;
         enrichedError = new Error(`${baseMsg} [diag: ${diag}]`);
       } catch {
         // fallback to original error

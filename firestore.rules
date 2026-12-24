@@ -727,16 +727,15 @@ service cloud.firestore {
     }
 
     function isOptStrMax(data, key, maxLen) {
-      let v = data.get(key, '');
-      return v is string && v.size() <= maxLen;
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
     function isValidJdtEntrySigControleur(data) {
       return isOptStrMax(data, 'signedControleurAt', 40)
         && isOptStrMax(data, 'signedControleurName', 120)
         && isOptStrMax(data, 'signedControleurHash', 128)
-        && data.get('signedControleurMethod', '') in ['', 'internal-sha256', 'eid-pdf']
-        && data.get('signedControleurEidVerified', false) is bool
+        && (!('signedControleurMethod' in data) || data.signedControleurMethod in ['', 'internal-sha256', 'eid-pdf'])
+        && (!('signedControleurEidVerified' in data) || data.signedControleurEidVerified is bool)
         && isOptStrMax(data, 'signedControleurCertSubject', 160)
         && isOptStrMax(data, 'signedControleurCertIssuer', 160)
         && isOptStrMax(data, 'signedControleurCertSerial', 80)
@@ -749,8 +748,8 @@ service cloud.firestore {
       return isOptStrMax(data, 'signedLecteurAt', 40)
         && isOptStrMax(data, 'signedLecteurName', 120)
         && isOptStrMax(data, 'signedLecteurHash', 128)
-        && data.get('signedLecteurMethod', '') in ['', 'internal-sha256', 'eid-pdf']
-        && data.get('signedLecteurEidVerified', false) is bool
+        && (!('signedLecteurMethod' in data) || data.signedLecteurMethod in ['', 'internal-sha256', 'eid-pdf'])
+        && (!('signedLecteurEidVerified' in data) || data.signedLecteurEidVerified is bool)
         && isOptStrMax(data, 'signedLecteurCertSubject', 160)
         && isOptStrMax(data, 'signedLecteurCertIssuer', 160)
         && isOptStrMax(data, 'signedLecteurCertSerial', 80)

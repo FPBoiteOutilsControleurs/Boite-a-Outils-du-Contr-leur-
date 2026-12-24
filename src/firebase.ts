@@ -62,7 +62,6 @@ try {
 export const db = firestoreInstance;
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-googleProvider.addScope(CALENDAR_EVENTS_SCOPE);
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export function isGoogleSignedIn(): boolean {
