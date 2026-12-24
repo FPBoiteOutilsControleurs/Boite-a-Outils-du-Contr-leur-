@@ -422,11 +422,11 @@ export const JdtWorkspaceView: React.FC<JdtWorkspaceViewProps> = ({
           }
         } catch (writeErr) {
           const rawMsg = writeErr instanceof Error ? writeErr.message : String(writeErr);
-          let reason = rawMsg.slice(0, 420);
+          let reason = rawMsg.slice(0, 650);
           try {
             const info = JSON.parse(rawMsg) as { error?: string; operationType?: string; path?: string };
             if (info && typeof info === 'object' && info.error) {
-              reason = `${info.error} | op=${info.operationType || '?'} | path=${info.path || '?'}`.slice(0, 420);
+              reason = `${info.error} | op=${info.operationType || '?'} | path=${info.path || '?'}`.slice(0, 650);
             }
           } catch {
             // keep rawMsg
