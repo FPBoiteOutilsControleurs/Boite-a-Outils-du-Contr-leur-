@@ -163,23 +163,29 @@ service cloud.firestore {
         ));
     }
 
+    function isValidAtmoStr(val) {
+      return val is string && val.size() <= 60;
+    }
+
+    function isValidAtmoStr12(p) {
+      return isValidAtmoStr(p[0])
+        && isValidAtmoStr(p[1])
+        && isValidAtmoStr(p[2])
+        && isValidAtmoStr(p[3])
+        && isValidAtmoStr(p[4])
+        && isValidAtmoStr(p[5])
+        && isValidAtmoStr(p[6])
+        && isValidAtmoStr(p[7])
+        && isValidAtmoStr(p[8])
+        && isValidAtmoStr(p[9])
+        && isValidAtmoStr(p[10])
+        && isValidAtmoStr(p[11]);
+    }
+
     function isValidEtatAtmo(arr) {
       return arr is list
         && arr.size() <= 12
-        && (arr.size() == 0 || (
-          (arr.size() < 1 || (arr[0] is string && arr[0].size() <= 60))
-          && (arr.size() < 2 || (arr[1] is string && arr[1].size() <= 60))
-          && (arr.size() < 3 || (arr[2] is string && arr[2].size() <= 60))
-          && (arr.size() < 4 || (arr[3] is string && arr[3].size() <= 60))
-          && (arr.size() < 5 || (arr[4] is string && arr[4].size() <= 60))
-          && (arr.size() < 6 || (arr[5] is string && arr[5].size() <= 60))
-          && (arr.size() < 7 || (arr[6] is string && arr[6].size() <= 60))
-          && (arr.size() < 8 || (arr[7] is string && arr[7].size() <= 60))
-          && (arr.size() < 9 || (arr[8] is string && arr[8].size() <= 60))
-          && (arr.size() < 10 || (arr[9] is string && arr[9].size() <= 60))
-          && (arr.size() < 11 || (arr[10] is string && arr[10].size() <= 60))
-          && (arr.size() < 12 || (arr[11] is string && arr[11].size() <= 60))
-        ));
+        && isValidAtmoStr12(arr.concat(['', '', '', '', '', '', '', '', '', '', '', '']));
     }
 
     function isValidOuvrierRow(r) {
@@ -191,26 +197,44 @@ service cloud.firestore {
         && r.nbre is number && r.nbre >= 0 && r.nbre <= 5000;
     }
 
+    function isValidOuvrierRows15(p) {
+      return isValidOuvrierRow(p[0])
+        && isValidOuvrierRow(p[1])
+        && isValidOuvrierRow(p[2])
+        && isValidOuvrierRow(p[3])
+        && isValidOuvrierRow(p[4])
+        && isValidOuvrierRow(p[5])
+        && isValidOuvrierRow(p[6])
+        && isValidOuvrierRow(p[7])
+        && isValidOuvrierRow(p[8])
+        && isValidOuvrierRow(p[9])
+        && isValidOuvrierRow(p[10])
+        && isValidOuvrierRow(p[11])
+        && isValidOuvrierRow(p[12])
+        && isValidOuvrierRow(p[13])
+        && isValidOuvrierRow(p[14]);
+    }
+
     function isValidOuvriersList(arr) {
       return arr is list
         && arr.size() <= 15
-        && (arr.size() == 0 || (
-          (arr.size() < 1 || isValidOuvrierRow(arr[0]))
-          && (arr.size() < 2 || isValidOuvrierRow(arr[1]))
-          && (arr.size() < 3 || isValidOuvrierRow(arr[2]))
-          && (arr.size() < 4 || isValidOuvrierRow(arr[3]))
-          && (arr.size() < 5 || isValidOuvrierRow(arr[4]))
-          && (arr.size() < 6 || isValidOuvrierRow(arr[5]))
-          && (arr.size() < 7 || isValidOuvrierRow(arr[6]))
-          && (arr.size() < 8 || isValidOuvrierRow(arr[7]))
-          && (arr.size() < 9 || isValidOuvrierRow(arr[8]))
-          && (arr.size() < 10 || isValidOuvrierRow(arr[9]))
-          && (arr.size() < 11 || isValidOuvrierRow(arr[10]))
-          && (arr.size() < 12 || isValidOuvrierRow(arr[11]))
-          && (arr.size() < 13 || isValidOuvrierRow(arr[12]))
-          && (arr.size() < 14 || isValidOuvrierRow(arr[13]))
-          && (arr.size() < 15 || isValidOuvrierRow(arr[14]))
-        ));
+        && isValidOuvrierRows15(arr.concat([
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0},
+          {'firme': '', 'metier': '', 'nbre': 0}
+        ]));
     }
 
     function controllerDocExists(controllerId) {
