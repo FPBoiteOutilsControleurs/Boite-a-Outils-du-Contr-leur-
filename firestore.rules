@@ -163,78 +163,12 @@ service cloud.firestore {
         ));
     }
 
-    function isValidAtmoStr(val) {
-      return val is string && val.size() <= 60;
-    }
-
-    function isValidAtmoStr12(p) {
-      return isValidAtmoStr(p[0])
-        && isValidAtmoStr(p[1])
-        && isValidAtmoStr(p[2])
-        && isValidAtmoStr(p[3])
-        && isValidAtmoStr(p[4])
-        && isValidAtmoStr(p[5])
-        && isValidAtmoStr(p[6])
-        && isValidAtmoStr(p[7])
-        && isValidAtmoStr(p[8])
-        && isValidAtmoStr(p[9])
-        && isValidAtmoStr(p[10])
-        && isValidAtmoStr(p[11]);
-    }
-
     function isValidEtatAtmo(arr) {
-      return arr is list
-        && arr.size() <= 12
-        && isValidAtmoStr12(arr.concat(['', '', '', '', '', '', '', '', '', '', '', '']));
-    }
-
-    function isValidOuvrierRow(r) {
-      return r is map
-        && r.keys().hasAll(['firme', 'metier', 'nbre'])
-        && r.keys().hasOnly(['firme', 'metier', 'nbre'])
-        && r.firme is string && r.firme.size() <= 120
-        && r.metier is string && r.metier.size() <= 120
-        && r.nbre is number && r.nbre >= 0 && r.nbre <= 5000;
-    }
-
-    function isValidOuvrierRows15(p) {
-      return isValidOuvrierRow(p[0])
-        && isValidOuvrierRow(p[1])
-        && isValidOuvrierRow(p[2])
-        && isValidOuvrierRow(p[3])
-        && isValidOuvrierRow(p[4])
-        && isValidOuvrierRow(p[5])
-        && isValidOuvrierRow(p[6])
-        && isValidOuvrierRow(p[7])
-        && isValidOuvrierRow(p[8])
-        && isValidOuvrierRow(p[9])
-        && isValidOuvrierRow(p[10])
-        && isValidOuvrierRow(p[11])
-        && isValidOuvrierRow(p[12])
-        && isValidOuvrierRow(p[13])
-        && isValidOuvrierRow(p[14]);
+      return arr is list && arr.size() <= 12;
     }
 
     function isValidOuvriersList(arr) {
-      return arr is list
-        && arr.size() <= 15
-        && isValidOuvrierRows15(arr.concat([
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0},
-          {'firme': '', 'metier': '', 'nbre': 0}
-        ]));
+      return arr is list && arr.size() <= 15;
     }
 
     function controllerDocExists(controllerId) {
