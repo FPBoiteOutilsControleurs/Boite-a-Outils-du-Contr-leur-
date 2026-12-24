@@ -709,7 +709,6 @@ export default function App() {
   const remarkPhotoCacheRef = useRef<Map<string, string | null>>(new Map());
   const cleanedExpiredTodoIdsRef = useRef<Set<string>>(new Set());
   const activeAuthUidRef = useRef<string | null>(null);
-  const jdtDiagProbeDoneRef = useRef(false);
 
   const userEmailNormalized = normalizeAccessEmail(user?.email);
   const isAuthorizedUser = Boolean(
@@ -4129,7 +4128,6 @@ export default function App() {
       : 'draft';
 
     let lastSigKeys: string[] = [];
-    let lastBaseFields: Record<string, unknown> | null = null;
     try {
       const docRef = doc(db, 'controllers', uid, 'jdtEntries', id);
       const existingSnap = await getDoc(docRef);
@@ -4245,7 +4243,6 @@ export default function App() {
         updatedAt: serverTimestamp(),
       };
       lastSigKeys = Object.keys(baseFields).filter((k) => k.startsWith('signed'));
-      lastBaseFields = baseFields;
       const writePayload = async (fields: Record<string, unknown>) => {
         if (existingSnap?.exists()) {
           await updateDoc(docRef, fields);
@@ -4310,74 +4307,9 @@ export default function App() {
         const baseMsg = error instanceof Error ? error.message : String(error);
         const entryExists = entrySnap ? entrySnap.exists() : 'err';
         const op = entrySnap?.exists() ? 'updateDoc' : 'setDoc';
-        let probeSummary = '';
-        if (
-          !jdtDiagProbeDoneRef.current &&
-          isFirestorePermissionError(error) &&
-          lastBaseFields
-        ) {
-          jdtDiagProbeDoneRef.current = true;
-          const bare: Record<string, unknown> = { ...lastBaseFields };
-          delete bare.etatAtmo;
-          delete bare.ouvriersList;
-          bare.tempMatin = '';
-          bare.tempApresMidi = '';
-          bare.meteo = '';
-          const withoutSig: Record<string, unknown> = { ...lastBaseFields };
-          Object.keys(withoutSig).forEach((k) => {
-            if (k.startsWith('signed')) delete withoutSig[k];
-          });
-          const variants: Array<[string, Record<string, unknown>]> = [
-            ['bare', bare],
-            [
-              'temp',
-              {
-                ...bare,
-                tempMatin: lastBaseFields.tempMatin,
-                tempApresMidi: lastBaseFields.tempApresMidi,
-                meteo: lastBaseFields.meteo,
-              },
-            ],
-            [
-              'atmo',
-              lastBaseFields.etatAtmo
-                ? { ...bare, etatAtmo: lastBaseFields.etatAtmo }
-                : bare,
-            ],
-            [
-              'ouv',
-              lastBaseFields.ouvriersList
-                ? { ...bare, ouvriersList: lastBaseFields.ouvriersList }
-                : bare,
-            ],
-            ['nosig', withoutSig],
-          ];
-          const results: string[] = [];
-          for (const [label, vFields] of variants) {
-            const pId = sanitizeFirestoreId(
-              `jdt-probe-${label}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-              'jdt-probe'
-            );
-            const pRef = doc(db, 'controllers', uid, 'jdtEntries', pId);
-            try {
-              await setDoc(pRef, {
-                ownerUid: uid,
-                projectId: targetProjectId,
-                ...vFields,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              });
-              results.push(`${label}:OK`);
-              await deleteDoc(pRef).catch(() => {});
-            } catch {
-              results.push(`${label}:FAIL`);
-            }
-          }
-          probeSummary = `,probe=${results.join('|')}`;
-        }
         const authUid = auth.currentUser?.uid || '';
         const authEmail = auth.currentUser?.email || '';
-        const diag = `${probeSummary ? probeSummary.slice(1) + ',' : ''}op=${op},id=${id},projId=${targetProjectId},entryExists=${entryExists},prio=${Boolean(
+        const diag = `op=${op},id=${id},projId=${targetProjectId},entryExists=${entryExists},prio=${Boolean(
           priorityTarget
         )},authUid=${authUid},wsUid=${uid},sameUid=${authUid === uid},email=${authEmail},emailVerified=${Boolean(
           auth.currentUser?.emailVerified

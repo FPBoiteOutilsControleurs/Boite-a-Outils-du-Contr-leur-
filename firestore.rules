@@ -776,6 +776,22 @@ service cloud.firestore {
               'decisions', 'visites', 'sigEntrepreneur', 'updatedAt'
             ])
             && isValidJdtChangedFields(data, changed))
+          ||
+          (hasActiveConductorGrant(controllerId, prev.projectId, false, true)
+            && data.projectId == prev.projectId
+            && prev.status in ['completed', 'signed']
+            && data.status == prev.status
+            && (!('signedLecteurEidVerified' in prev) || prev.signedLecteurEidVerified != true)
+            && changed.hasOnly([
+              'sigEntrepreneur',
+              'signedLecteurAt', 'signedLecteurName', 'signedLecteurHash',
+              'signedLecteurMethod', 'signedLecteurEidVerified',
+              'signedLecteurCertSubject', 'signedLecteurCertIssuer',
+              'signedLecteurCertSerial', 'signedLecteurCertThumbprint',
+              'signedLecteurCertValidTo',
+              'updatedAt'
+            ])
+            && isValidJdtChangedFields(data, changed))
         );
     }
 

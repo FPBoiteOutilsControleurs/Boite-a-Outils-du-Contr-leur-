@@ -34,6 +34,7 @@ interface JdtEidCertificationModalProps {
   project: Project;
   meta?: PcDossierMeta;
   controllerName: string;
+  signerRole?: 'controleur' | 'conducteur';
   onClose: () => void;
   onApplyEidCertification: (payload: {
     entries: JdtEntry[];
@@ -87,6 +88,7 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
   project,
   meta,
   controllerName,
+  signerRole = 'controleur',
   onClose,
   onApplyEidCertification,
 }) => {
@@ -434,7 +436,9 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
-                Certification officielle par eID belge (PAdES PDF)
+                {signerRole === 'conducteur'
+                  ? 'Contre-signature conducteur par eID belge (PAdES PDF)'
+                  : 'Certification officielle par eID belge (PAdES PDF)'}
               </h3>
               <p className="text-xs text-slate-500 truncate">
                 {project.code} ·{' '}
@@ -923,9 +927,15 @@ export const JdtEidCertificationModal: React.FC<JdtEidCertificationModalProps> =
               {saveProgress
                 ? `Enregistrement (${saveProgress.done}/${saveProgress.total})…`
                 : isMultiMode
-                ? `Certifier eID (${readyMultiEntryCount} JDT)`
+                ? signerRole === 'conducteur'
+                  ? `Contre-signer eID (${readyMultiEntryCount} JDT)`
+                  : `Certifier eID (${readyMultiEntryCount} JDT)`
                 : isBatch
-                ? `Certifier eID (${entries.length} JDT)`
+                ? signerRole === 'conducteur'
+                  ? `Contre-signer eID (${entries.length} JDT)`
+                  : `Certifier eID (${entries.length} JDT)`
+                : signerRole === 'conducteur'
+                ? 'Enregistrer ma contre-signature eID'
                 : 'Enregistrer la certification eID'}
             </button>
           </div>
