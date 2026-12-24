@@ -1,9 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Clock,
+  Info,
   LogOut,
   MessageSquareWarning,
+  PenTool,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -106,6 +112,7 @@ export const ConductorPortalView: React.FC<ConductorPortalViewProps> = ({
   const [draftEvenements, setDraftEvenements] = useState('');
   const [draftOuvriersCount, setDraftOuvriersCount] = useState('0');
   const [draftSaving, setDraftSaving] = useState(false);
+  const [showSigGuide, setShowSigGuide] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const photoCacheRef = useRef<Map<string, string | null>>(new Map());
 
@@ -195,6 +202,12 @@ export const ConductorPortalView: React.FC<ConductorPortalViewProps> = ({
             status: (r.status || 'draft') as JdtEntry['status'],
             sigEntrepreneur: String(r.sigEntrepreneur || ''),
             sigSurveillant: String(r.sigSurveillant || ''),
+            signedControleurAt: String(r.signedControleurAt || ''),
+            signedControleurName: String(r.signedControleurName || ''),
+            signedControleurEidVerified: Boolean(r.signedControleurEidVerified),
+            signedLecteurAt: String(r.signedLecteurAt || ''),
+            signedLecteurName: String(r.signedLecteurName || ''),
+            signedLecteurEidVerified: Boolean(r.signedLecteurEidVerified),
           } as JdtEntry;
         });
         list.sort((a, b) => b.date.localeCompare(a.date) || b.journalNum - a.journalNum);
@@ -413,17 +426,100 @@ export const ConductorPortalView: React.FC<ConductorPortalViewProps> = ({
         {portalTab === 'jdt' && currentGrant.allowJdt && (
           <div className="space-y-3">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-              <h2 className="text-base font-bold text-slate-900">
-                Journaux des Travaux (
-                {currentGrant.jdtRole === 'co-redacteur'
-                  ? 'co-rédacteur : édition des brouillons'
-                  : 'lecture / visa'}
-                ) — {currentGrant.projectCode}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {jdtEntries.length} fiche{jdtEntries.length > 1 ? 's' : ''} JDT disponible{jdtEntries.length > 1 ? 's' : ''}.
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">
+                    Journaux des Travaux (
+                    {currentGrant.jdtRole === 'co-redacteur'
+                      ? 'co-rédacteur : édition des brouillons'
+                      : 'lecture / visa'}
+                    ) — {currentGrant.projectCode}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {jdtEntries.length} fiche{jdtEntries.length > 1 ? 's' : ''} JDT disponible{jdtEntries.length > 1 ? 's' : ''}.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSigGuide((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-bold text-blue-900 cursor-pointer"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  Comment signer ?
+                  {showSigGuide ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
+
+            {showSigGuide && (
+              <div className="bg-white rounded-2xl border border-blue-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-[#0a5b9c] text-white flex items-center justify-center shrink-0">
+                      <Info className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Comment fonctionne la signature et la contre-signature eID ?
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Pour garantir la valeur légale du journal, la contre-signature ne se saisit pas dans cette page : elle doit être apposée avec votre carte eID belge sur le PDF officiel.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                    <div className="font-bold text-[#0a5b9c]">1. PDF signé par le contrôleur</div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Le contrôleur génère le PDF JDT contenant <strong>2 champs eID pré-placés</strong> sur chaque page : <em>Le préposé à la surveillance</em> puis <em>L’entrepreneur / Conducteur</em>. Il signe son champ et vous envoie le fichier.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                    <div className="font-bold text-[#0a5b9c]">2. Outils nécessaires</div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Installez <strong>Adobe Acrobat Reader</strong> (gratuit) et le logiciel officiel <strong>eID belge</strong> (<code>eid.belgium.be</code>). Munissez-vous d’un lecteur de carte, de <strong>votre carte eID</strong> et de votre code PIN.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                    <div className="font-bold text-[#0a5b9c]">3. Contre-signer votre champ</div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Ouvrez le PDF dans Acrobat Reader, cliquez uniquement dans le champ <strong>L’entrepreneur / Conducteur</strong> (<code>Sig_Ent_JDT_…</code>), sélectionnez votre certificat eID (signature / non-répudiation) puis entrez votre code PIN.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                    <div className="font-bold text-[#0a5b9c]">4. Renvoyer le PDF signé</div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Enregistrez le PDF contre-signé et transmettez-le au contrôleur. Lors de l’import, B.O.C vérifie automatiquement les <strong>deux identités eID distinctes</strong> et met à jour le statut ci-dessous.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] text-amber-950 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 leading-relaxed">
+                    <p>
+                      <strong>Important :</strong> ne cochez <strong>pas</strong> « Verrouiller le document après la signature » avant que les 2 signatures soient présentes, sinon la signature suivante sera bloquée.
+                    </p>
+                    <p>
+                      Une signature faite avec la même carte eID que celle du contrôleur est automatiquement refusée : la contre-signature doit obligatoirement venir de l’entrepreneur ou de son délégué.
+                    </p>
+                  </div>
+                </div>
+
+                {currentGrant.jdtRole === 'co-redacteur' && (
+                  <p className="text-[11px] text-slate-600">
+                    <strong>Votre accès co-rédacteur :</strong> vous pouvez compléter les fiches encore au statut <em>Brouillon</em> directement ci-dessous avant que le contrôleur ne les verrouille et ne lance la signature eID.
+                  </p>
+                )}
+              </div>
+            )}
+
             {jdtEntries.length === 0 ? (
               <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
                 Aucune fiche JDT enregistrée sur ce chantier pour le moment.
@@ -561,6 +657,35 @@ export const ConductorPortalView: React.FC<ConductorPortalViewProps> = ({
                           </div>
                         </>
                       )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                        {j.signedControleurEidVerified ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Contrôleur signé eID{j.signedControleurName ? ` (${j.signedControleurName})` : ''}
+                          </span>
+                        ) : j.status === 'signed' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-semibold">
+                            Contrôleur signé{j.signedControleurName ? ` (${j.signedControleurName})` : ''}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-500">
+                            En attente de signature du contrôleur
+                          </span>
+                        )}
+
+                        {j.signedLecteurEidVerified ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Entrepreneur contre-signé eID{j.signedLecteurName ? ` (${j.signedLecteurName})` : ''}
+                          </span>
+                        ) : j.signedControleurEidVerified ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                            <PenTool className="w-3 h-3" />
+                            En attente de votre contre-signature eID (sur le PDF transmis)
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })}
