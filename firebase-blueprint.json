@@ -126,6 +126,9 @@
         "allowTodo": { "type": "boolean" },
         "allowCalendar": { "type": "boolean" },
         "allowNotes": { "type": "boolean" },
+        "linkedToEmail": { "type": "string", "format": "email", "maxLength": 254, "description": "Adresse e-mail principale vers laquelle ce compte secondaire est rattaché." },
+        "linkedOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Identifiant Firebase (UID) du compte principal dont ce compte partage l'espace B.O.C." },
+        "lastUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Dernier UID Firebase enregistré lors de la connexion de cette adresse e-mail." },
         "updatedByEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

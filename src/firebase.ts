@@ -52,6 +52,12 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope(CALENDAR_EVENTS_SCOPE);
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export function isGoogleSignedIn(): boolean {
+  const user = auth.currentUser;
+  if (!user) return false;
+  return user.providerData.some((p) => p.providerId === 'google.com');
+}
+
 // Jeton OAuth conservé uniquement en mémoire (jamais dans localStorage/sessionStorage)
 let cachedCalendarAccessToken: string | null = null;
 
@@ -106,7 +112,43 @@ export function formatFirebaseAuthError(err: unknown): string {
   }
 
   if (code === 'auth/popup-blocked') {
-    return 'La fenêtre de connexion Google a été bloquée par le navigateur. Autorisez les pop-ups pour ce site puis réessayez.';
+    return 'La fenêtre de connexion a été bloquée par le navigateur. Autorisez les pop-ups pour ce site puis réessayez.';
+  }
+
+  if (code === 'auth/operation-not-allowed') {
+    return 'Ce mode de connexion n’est pas encore activé dans Firebase Console → Authentication → Sign-in method (activez « Adresse e-mail/Mot de passe »).';
+  }
+
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'Cette adresse e-mail existe déjà avec un autre mode de connexion (par ex. Google). Connectez-vous avec votre méthode habituelle.';
+  }
+
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return 'Adresse e-mail ou mot de passe incorrect.';
+  }
+
+  if (code === 'auth/email-already-in-use') {
+    return 'Un compte existe déjà avec cette adresse e-mail. Essayez de vous connecter ou utilisez « Mot de passe oublié ».';
+  }
+
+  if (code === 'auth/weak-password') {
+    return 'Mot de passe trop court (minimum 6 caractères).';
+  }
+
+  if (code === 'auth/invalid-email') {
+    return 'Adresse e-mail invalide.';
+  }
+
+  if (code === 'auth/too-many-requests') {
+    return 'Trop de tentatives récentes. Patientez quelques instants puis réessayez.';
+  }
+
+  if (code === 'auth/user-mismatch') {
+    return 'Le compte sélectionné ne correspond pas à la session ouverte.';
   }
 
   return msg || 'Impossible de finaliser la connexion.';
@@ -134,6 +176,12 @@ export async function requestCalendarAccessToken(options?: {
     calendarProvider.setCustomParameters({
       prompt: forceConsent ? 'select_account consent' : 'select_account',
     });
+  }
+
+  if (auth.currentUser && !isGoogleSignedIn()) {
+    throw new Error(
+      'L’envoi d’invitations Google Calendar nécessite une connexion avec votre compte Google (Gmail). Déconnectez-vous puis reconnectez-vous via Google pour utiliser cette fonction.'
+    );
   }
 
   try {

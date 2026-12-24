@@ -10,7 +10,12 @@ import {
   NotebookPen,
   Settings,
 } from 'lucide-react';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  sendEmailVerification,
+  signOut,
+  User,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -81,6 +86,7 @@ import {
   isAccessEntryAdmin,
   isAccessEntryAuthorized,
   isRootAdminEmail,
+  isValidControllerUid,
   normalizeAccessEmail,
   ROOT_ADMIN_CONFIGS,
 } from './utils/accessControl';
@@ -640,6 +646,8 @@ export default function App() {
   const [accessEntries, setAccessEntries] = useState<AccessControlEntry[]>([]);
   const [controller, setController] = useState<ControllerProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -705,14 +713,22 @@ export default function App() {
   const userEmailNormalized = normalizeAccessEmail(user?.email);
   const isAuthorizedUser = Boolean(
     user &&
+      user.emailVerified &&
       accessChecked &&
       isAccessEntryAuthorized(ownAccessEntry, userEmailNormalized)
   );
   const isAdminUser = Boolean(
     user &&
+      user.emailVerified &&
       accessChecked &&
       isAccessEntryAdmin(ownAccessEntry, userEmailNormalized)
   );
+  const workspaceUid =
+    user &&
+    ownAccessEntry?.linkedOwnerUid &&
+    isValidControllerUid(ownAccessEntry.linkedOwnerUid)
+      ? ownAccessEntry.linkedOwnerUid.trim()
+      : user?.uid ?? '';
   const allowedApps = computeAllowedApps(ownAccessEntry, userEmailNormalized);
   const allowedAppsCount =
     Number(allowedApps.jtd) +
@@ -793,7 +809,7 @@ export default function App() {
   });
 
   const localBackup = useLocalAutoBackup({
-    uid: user?.uid ?? null,
+    uid: workspaceUid || user?.uid || null,
     isReady: Boolean(authReady && user && controller && !loadingProfile),
     buildBackupJson,
     getBackupFileName,
@@ -841,9 +857,18 @@ export default function App() {
         setProfileError(null);
         setAccessChecked(false);
       }
-      const uid = nextUser.uid;
+      const authUid = nextUser.uid;
       const normalizedEmail = normalizeAccessEmail(nextUser.email);
       const isRoot = isRootAdminEmail(normalizedEmail);
+
+      if (!nextUser.emailVerified) {
+        setOwnAccessEntry(null);
+        setAccessEntries([]);
+        setController(null);
+        setAccessChecked(false);
+        setLoadingProfile(false);
+        return;
+      }
 
       try {
         let fetchedEntry: AccessControlEntry | null = null;
@@ -868,6 +893,16 @@ export default function App() {
                 allowTodo: ad.allowTodo !== false,
                 allowCalendar: ad.allowCalendar !== false,
                 allowNotes: ad.allowNotes !== false,
+                linkedToEmail:
+                  typeof ad.linkedToEmail === 'string'
+                    ? normalizeAccessEmail(ad.linkedToEmail)
+                    : '',
+                linkedOwnerUid:
+                  typeof ad.linkedOwnerUid === 'string'
+                    ? ad.linkedOwnerUid.trim()
+                    : '',
+                lastUid:
+                  typeof ad.lastUid === 'string' ? ad.lastUid.trim() : '',
                 updatedByEmail: ad.updatedByEmail || normalizedEmail,
                 isRootAdmin: isRootAdminEmail(normalizedEmail),
               };
@@ -909,6 +944,9 @@ export default function App() {
                     allowTodo: true,
                     allowCalendar: true,
                     allowNotes: true,
+                    linkedToEmail: '',
+                    linkedOwnerUid: '',
+                    lastUid: cfg.email === normalizedEmail ? authUid : '',
                     updatedByEmail: normalizedEmail,
                     createdAt: serverTimestamp(),
                     updatedAt: serverTimestamp(),
@@ -924,9 +962,38 @@ export default function App() {
           ]);
         }
 
+        if (
+          normalizedEmail &&
+          fetchedEntry &&
+          fetchedEntry.enabled &&
+          fetchedEntry.lastUid !== authUid
+        ) {
+          updateDoc(doc(db, 'accessControl', normalizedEmail), {
+            lastUid: authUid,
+            updatedAt: serverTimestamp(),
+          }).catch(() => {});
+        } else if (isRoot && normalizedEmail && !fetchedEntry) {
+          updateDoc(doc(db, 'accessControl', normalizedEmail), {
+            lastUid: authUid,
+            updatedAt: serverTimestamp(),
+          }).catch(() => {});
+        }
+
+        const uid =
+          fetchedEntry?.linkedOwnerUid &&
+          isValidControllerUid(fetchedEntry.linkedOwnerUid)
+            ? fetchedEntry.linkedOwnerUid.trim()
+            : authUid;
+
         const controllerRef = doc(db, 'controllers', uid);
         const snap = await getDoc(controllerRef);
         if (!snap.exists()) {
+          if (uid !== authUid) {
+            setProfileError(
+              `Le compte principal lié (${fetchedEntry?.linkedToEmail || uid}) ne s’est pas encore connecté une première fois à B.O.C.`
+            );
+            return;
+          }
           const email = nextUser.email ?? 'controleur@inasep.local';
           const displayName = (
             nextUser.displayName ??
@@ -1033,7 +1100,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !user || !userEmailNormalized) return;
+    if (!authReady || !user || !user.emailVerified || !userEmailNormalized) return;
 
     const path = `accessControl/${userEmailNormalized}`;
     const unsubOwnAccess = onSnapshot(
@@ -1055,6 +1122,15 @@ export default function App() {
             allowTodo: ad.allowTodo !== false,
             allowCalendar: ad.allowCalendar !== false,
             allowNotes: ad.allowNotes !== false,
+            linkedToEmail:
+              typeof ad.linkedToEmail === 'string'
+                ? normalizeAccessEmail(ad.linkedToEmail)
+                : '',
+            linkedOwnerUid:
+              typeof ad.linkedOwnerUid === 'string'
+                ? ad.linkedOwnerUid.trim()
+                : '',
+            lastUid: typeof ad.lastUid === 'string' ? ad.lastUid.trim() : '',
             updatedByEmail: ad.updatedByEmail || userEmailNormalized,
             isRootAdmin: isRootAdminEmail(userEmailNormalized),
           });
@@ -1121,6 +1197,15 @@ export default function App() {
             allowTodo: isRoot ? true : ad.allowTodo !== false,
             allowCalendar: isRoot ? true : ad.allowCalendar !== false,
             allowNotes: isRoot ? true : ad.allowNotes !== false,
+            linkedToEmail:
+              typeof ad.linkedToEmail === 'string'
+                ? normalizeAccessEmail(ad.linkedToEmail)
+                : '',
+            linkedOwnerUid:
+              typeof ad.linkedOwnerUid === 'string'
+                ? ad.linkedOwnerUid.trim()
+                : '',
+            lastUid: typeof ad.lastUid === 'string' ? ad.lastUid.trim() : '',
             updatedByEmail: ad.updatedByEmail || email,
             isRootAdmin: isRoot,
           });
@@ -1180,11 +1265,11 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (!authReady || !user || !accessChecked || !isAuthorizedUser) {
+    if (!authReady || !user || !user.emailVerified || !accessChecked || !isAuthorizedUser) {
       latestMetaByProjRef.current.clear();
       return;
     }
-    const uid = user.uid;
+    const uid = workspaceUid || user.uid;
 
     const unsubProfile = onSnapshot(
       doc(db, 'controllers', uid),
@@ -2058,6 +2143,7 @@ export default function App() {
   }, [
     authReady,
     user,
+    workspaceUid,
     accessChecked,
     isAuthorizedUser,
     isAdminUser,
@@ -2071,7 +2157,7 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (!authReady || !user || !accessChecked || isAuthorizedUser || !userEmailNormalized) {
+    if (!authReady || !user || !user.emailVerified || !accessChecked || isAuthorizedUser || !userEmailNormalized) {
       setIncomingGrantsChecked(true);
       return;
     }
@@ -2126,7 +2212,7 @@ export default function App() {
   useEffect(() => {
     if (!authReady || !user || !accessChecked || !isAuthorizedUser) return;
     if (jdtEntries.length === 0) return;
-    const uid = user.uid;
+    const uid = workspaceUid || user.uid;
     const migKey = `boc_jdt_fd_draft_migrated_v1_${uid}`;
     try {
       if (localStorage.getItem(migKey) === '1') return;
@@ -2167,7 +2253,7 @@ export default function App() {
         }
       }
     })();
-  }, [authReady, user, accessChecked, isAuthorizedUser, jdtEntries]);
+  }, [authReady, user, workspaceUid, accessChecked, isAuthorizedUser, jdtEntries]);
 
   useEffect(() => {
     if (!authReady || !user) return;
@@ -2199,6 +2285,102 @@ export default function App() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [authReady, user]);
+
+  if (authReady && user && !user.emailVerified) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#071430] via-[#0E275E] to-[#081A42] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl border border-white/20 p-7 space-y-5 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl overflow-hidden ring-2 ring-blue-200 shadow-md bg-[#0A4AB2]">
+            <img
+              src="src/assets/images/boc_travaux_emblem_v3_1798018384356.jpg"
+              alt="Logo B.O.C"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-lg font-bold text-slate-900">
+              Vérifiez votre adresse e-mail
+            </h1>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Un lien de confirmation a été envoyé à{' '}
+              <span className="font-mono font-semibold text-slate-900">
+                {user.email}
+              </span>
+              . Cliquez dessus pour activer votre accès sécurisé à B.O.C.
+            </p>
+          </div>
+          {verifyFeedback && (
+            <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
+              {verifyFeedback}
+            </div>
+          )}
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={() => {
+                setVerifyBusy(true);
+                setVerifyFeedback(null);
+                void (async () => {
+                  try {
+                    await user.reload();
+                    if (auth.currentUser?.emailVerified) {
+                      await auth.currentUser.getIdToken(true);
+                      window.location.reload();
+                    } else {
+                      setVerifyFeedback(
+                        'Adresse pas encore confirmée. Ouvrez le lien reçu dans votre messagerie (pensez aux courriers indésirables).'
+                      );
+                    }
+                  } catch {
+                    setVerifyFeedback(
+                      'Impossible de vérifier le statut pour le moment. Réessayez.'
+                    );
+                  } finally {
+                    setVerifyBusy(false);
+                  }
+                })();
+              }}
+              className="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-sky-600 text-xs font-semibold text-white hover:from-blue-800 hover:to-sky-700 disabled:opacity-60 transition-all cursor-pointer"
+            >
+              J’ai validé mon e-mail — Continuer
+            </button>
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={() => {
+                setVerifyBusy(true);
+                setVerifyFeedback(null);
+                void (async () => {
+                  try {
+                    await sendEmailVerification(user);
+                    setVerifyFeedback('Nouveau lien de confirmation envoyé.');
+                  } catch {
+                    setVerifyFeedback(
+                      'Impossible de renvoyer l’e-mail immédiatement. Patientez une minute.'
+                    );
+                  } finally {
+                    setVerifyBusy(false);
+                  }
+                })();
+              }}
+              className="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              Renvoyer le lien de confirmation
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut(auth)}
+              className="w-full px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+            >
+              Changer de compte / Se déconnecter
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (
     !authReady ||
@@ -2336,7 +2518,7 @@ export default function App() {
     return <LoginGate />;
   }
 
-  const uid = user.uid;
+  const uid = workspaceUid || user.uid;
   const effectiveDisplayName =
     ownAccessEntry?.displayName?.trim() ||
     (isRootAdminEmail(userEmailNormalized)
@@ -7520,15 +7702,24 @@ export default function App() {
     allowTodo?: boolean;
     allowCalendar?: boolean;
     allowNotes?: boolean;
+    linkedToEmail?: string;
+    linkedOwnerUid?: string;
   }) => {
     const targetEmail = normalizeAccessEmail(entry.email);
     const path = `accessControl/${targetEmail}`;
     const isRoot = isRootAdminEmail(targetEmail);
     const actorEmail = userEmailNormalized || controller.email;
+    const cleanLinkedEmail = normalizeAccessEmail(entry.linkedToEmail);
+    const cleanLinkedUid =
+      cleanLinkedEmail &&
+      cleanLinkedEmail !== targetEmail &&
+      isValidControllerUid(entry.linkedOwnerUid)
+        ? entry.linkedOwnerUid!.trim()
+        : '';
     try {
       const ref = doc(db, 'accessControl', targetEmail);
       const snap = await getDoc(ref);
-      const payload = {
+      const payload: Record<string, unknown> = {
         displayName: (entry.displayName || targetEmail).trim().slice(0, 120),
         role: isRoot ? 'admin' : 'controller',
         enabled: isRoot ? true : Boolean(entry.enabled),
@@ -7544,11 +7735,18 @@ export default function App() {
         updatedByEmail: actorEmail,
         updatedAt: serverTimestamp(),
       };
+      if (entry.linkedToEmail !== undefined || entry.linkedOwnerUid !== undefined) {
+        payload.linkedToEmail = cleanLinkedUid ? cleanLinkedEmail : '';
+        payload.linkedOwnerUid = cleanLinkedUid;
+      }
       if (snap.exists()) {
         await updateDoc(ref, payload);
       } else {
         await setDoc(ref, {
           email: targetEmail,
+          linkedToEmail: cleanLinkedUid ? cleanLinkedEmail : '',
+          linkedOwnerUid: cleanLinkedUid,
+          lastUid: '',
           ...payload,
           createdAt: serverTimestamp(),
         });
@@ -9630,6 +9828,8 @@ export default function App() {
               {activeTab === 'connector' && (
                 <AppsConnectorView
                   controller={effectiveController}
+                  currentUserEmail={user.email || ''}
+                  currentUserUid={user.uid}
                   isAdmin={isAdminUser}
                   allowedApps={allowedApps}
                   accessEntries={accessEntries}

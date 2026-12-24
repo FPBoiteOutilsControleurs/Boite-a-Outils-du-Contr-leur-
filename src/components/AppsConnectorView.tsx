@@ -8,6 +8,7 @@ import {
   Download,
   FolderOpen,
   HardDriveDownload,
+  Link2,
   Lock,
   MailPlus,
   MessageSquareWarning,
@@ -18,6 +19,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  Unlink,
   Upload,
   UserCheck,
   UserPlus,
@@ -25,6 +27,7 @@ import {
 } from 'lucide-react';
 import {
   getCachedCalendarAccessToken,
+  isGoogleSignedIn,
   requestCalendarAccessToken,
 } from '../firebase';
 import {
@@ -79,6 +82,8 @@ interface LocalBackupControlProps {
 
 interface AppsConnectorViewProps {
   controller: ControllerProfile;
+  currentUserEmail?: string;
+  currentUserUid?: string;
   isAdmin: boolean;
   allowedApps?: AllowedAppsMap;
   accessEntries: AccessControlEntry[];
@@ -96,6 +101,8 @@ interface AppsConnectorViewProps {
     allowTodo?: boolean;
     allowCalendar?: boolean;
     allowNotes?: boolean;
+    linkedToEmail?: string;
+    linkedOwnerUid?: string;
   }) => Promise<void>;
   onDeleteAccessEntry: (email: string) => Promise<void>;
   onLockLinks: (urls: {
@@ -160,6 +167,8 @@ const APP_PERMISSION_ITEMS: { key: PermissionToggleKey; label: string; group: 'a
 
 export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
   controller,
+  currentUserEmail,
+  currentUserUid,
   isAdmin,
   allowedApps = DEFAULT_ALL_APPS,
   accessEntries,
@@ -257,6 +266,7 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
   // Admin: controller access form
   const [newAccessEmail, setNewAccessEmail] = useState('');
   const [newAccessName, setNewAccessName] = useState('');
+  const [newLinkedEmail, setNewLinkedEmail] = useState('');
   const [newPerms, setNewPerms] = useState<Record<PermissionToggleKey, boolean>>({
     allowJtd: true,
     allowInasep: true,
@@ -556,9 +566,46 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
     return accessEntries.find((e) => normalizeAccessEmail(e.email) === normalized) ?? null;
   }, [accessEntries, newAccessEmail]);
 
+  const normalizedActiveEmail = normalizeAccessEmail(currentUserEmail || controller.email);
+  const normalizedControllerEmail = normalizeAccessEmail(controller.email);
+  const isLinkedSession =
+    Boolean(normalizedActiveEmail) &&
+    Boolean(normalizedControllerEmail) &&
+    normalizedActiveEmail !== normalizedControllerEmail;
+  const googleAuthSession = isGoogleSignedIn();
+
+  const primaryAccountOptions = useMemo(() => {
+    const map = new Map<string, { email: string; displayName: string; uid: string }>();
+    const addCandidate = (email: string, displayName: string, uid?: string) => {
+      const cleanEmail = normalizeAccessEmail(email);
+      const cleanUid = (uid ?? '').trim();
+      if (!cleanEmail || !cleanUid) return;
+      map.set(cleanEmail, {
+        email: cleanEmail,
+        displayName: displayName.trim() || cleanEmail,
+        uid: cleanUid,
+      });
+    };
+    if (controller.uid && normalizedControllerEmail) {
+      addCandidate(normalizedControllerEmail, controller.displayName, controller.uid);
+    }
+    if (currentUserUid && normalizedActiveEmail && !isLinkedSession) {
+      addCandidate(normalizedActiveEmail, controller.displayName, currentUserUid);
+    }
+    accessEntries.forEach((e) => {
+      if (e.linkedOwnerUid) return;
+      const uid = e.lastUid?.trim() || (normalizeAccessEmail(e.email) === normalizedControllerEmail ? controller.uid : '');
+      if (uid) {
+        addCandidate(e.email, e.displayName, uid);
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => a.email.localeCompare(b.email, 'fr'));
+  }, [accessEntries, controller.displayName, controller.uid, currentUserUid, isLinkedSession, normalizedActiveEmail, normalizedControllerEmail]);
+
   const handleLoadEntryIntoForm = (entry: AccessControlEntry) => {
     setNewAccessEmail(entry.email);
     setNewAccessName(entry.displayName);
+    setNewLinkedEmail(normalizeAccessEmail(entry.linkedToEmail));
     setNewPerms({
       allowJtd: getEntryPermValue(entry, 'allowJtd'),
       allowInasep: getEntryPermValue(entry, 'allowInasep'),
@@ -586,6 +633,19 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
 
     const fallbackName =
       newAccessName.trim() || normalized.split('@')[0] || 'Contrôleur';
+    const cleanLinked = normalizeAccessEmail(newLinkedEmail);
+    const linkedTarget =
+      cleanLinked && cleanLinked !== normalized
+        ? primaryAccountOptions.find((o) => o.email === cleanLinked)
+        : undefined;
+    if (cleanLinked && cleanLinked !== normalized && !linkedTarget) {
+      setAccessFeedback({
+        ok: false,
+        message:
+          'Le compte principal choisi doit s’être connecté au moins une fois avant d’y lier cette adresse.',
+      });
+      return;
+    }
     setSavingAccess(true);
     try {
       await onUpsertAccessEntry({
@@ -594,9 +654,12 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
         role: isRootAdminEmail(normalized) ? 'admin' : 'controller',
         enabled: true,
         ...newPerms,
+        linkedToEmail: linkedTarget ? linkedTarget.email : '',
+        linkedOwnerUid: linkedTarget ? linkedTarget.uid : '',
       });
       setNewAccessEmail('');
       setNewAccessName('');
+      setNewLinkedEmail('');
       setNewPerms({
         allowJtd: true,
         allowInasep: true,
@@ -610,7 +673,9 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
       });
       setAccessFeedback({
         ok: true,
-        message: `Accès contrôleur enregistré pour ${normalized}.`,
+        message: linkedTarget
+          ? `Accès enregistré pour ${normalized} (lié à l’espace de ${linkedTarget.email}).`
+          : `Accès contrôleur enregistré pour ${normalized}.`,
       });
     } catch (err) {
       setAccessFeedback({
@@ -627,7 +692,12 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
 
   const handleToggleAccessField = async (
     entry: AccessControlEntry,
-    patch: Partial<Pick<AccessControlEntry, 'displayName' | 'enabled' | 'role' | PermissionToggleKey>>
+    patch: Partial<
+      Pick<
+        AccessControlEntry,
+        'displayName' | 'enabled' | 'role' | 'linkedToEmail' | 'linkedOwnerUid' | PermissionToggleKey
+      >
+    >
   ) => {
     setAccessFeedback(null);
     setBusyAccessEmail(entry.email);
@@ -646,10 +716,23 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
         allowTodo: patch.allowTodo ?? getEntryPermValue(entry, 'allowTodo'),
         allowCalendar: patch.allowCalendar ?? getEntryPermValue(entry, 'allowCalendar'),
         allowNotes: patch.allowNotes ?? getEntryPermValue(entry, 'allowNotes'),
+        linkedToEmail:
+          patch.linkedToEmail !== undefined
+            ? patch.linkedToEmail
+            : entry.linkedToEmail,
+        linkedOwnerUid:
+          patch.linkedOwnerUid !== undefined
+            ? patch.linkedOwnerUid
+            : entry.linkedOwnerUid,
       });
       setAccessFeedback({
         ok: true,
-        message: `Droits mis à jour pour ${entry.email}.`,
+        message:
+          patch.linkedOwnerUid !== undefined
+            ? patch.linkedOwnerUid
+              ? `${entry.email} est désormais lié à l’espace de ${patch.linkedToEmail}.`
+              : `${entry.email} utilise maintenant son propre espace.`
+            : `Droits mis à jour pour ${entry.email}.`,
       });
     } catch (err) {
       setAccessFeedback({
@@ -913,8 +996,18 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                   Compte connecté
                 </h2>
                 <p className="text-xs text-slate-600">
-                  {controller.displayName} · <span className="font-mono">{controller.email}</span>
+                  {controller.displayName} ·{' '}
+                  <span className="font-mono">{normalizedActiveEmail || controller.email}</span>
                 </p>
+                {isLinkedSession && (
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 bg-blue-50 border border-blue-200/80 rounded-lg px-2 py-0.5 mt-1">
+                    <Link2 className="w-3 h-3 shrink-0" />
+                    <span>
+                      Espace personnel partagé avec{' '}
+                      <span className="font-mono">{controller.email}</span>
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1127,8 +1220,13 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                   <div className="space-y-0.5 text-xs">
                     <div className="font-semibold text-emerald-950">
                       Expéditeur :{' '}
-                      <span className="font-mono">{controller.email}</span>
+                      <span className="font-mono">{normalizedActiveEmail || controller.email}</span>
                     </div>
+                    {!googleAuthSession && (
+                      <div className="text-[11px] text-amber-800">
+                        L’envoi d’invitations Google Calendar nécessite une session Google (Gmail).
+                      </div>
+                    )}
                   </div>
                   {mailAuthActive || Boolean(getCachedCalendarAccessToken()) ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs font-semibold text-emerald-800 whitespace-nowrap shrink-0">
@@ -1138,13 +1236,15 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                   ) : (
                     <button
                       type="button"
-                      disabled={authorizingMail}
+                      disabled={authorizingMail || !googleAuthSession}
                       onClick={() => void handleAuthorizeMail()}
                       className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-emerald-300 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/60 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>
                         {authorizingMail
                           ? 'Activation...'
+                          : !googleAuthSession
+                          ? 'Réservé à Google'
                           : mailAuthEverGranted
                           ? 'Rafraîchir la session (1 clic)'
                           : 'Autoriser Calendrier'}
@@ -1968,7 +2068,7 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                 <span>Ajouter ou mettre à jour un contrôleur autorisé</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label
                     htmlFor="access-new-email"
@@ -2001,6 +2101,29 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                     placeholder="Ex. Jean Dupont"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
+                </div>
+                <div>
+                  <label
+                    htmlFor="access-new-link"
+                    className="block text-[11px] font-medium text-slate-600 mb-1"
+                  >
+                    Lier à l’espace de (optionnel)
+                  </label>
+                  <select
+                    id="access-new-link"
+                    value={newLinkedEmail}
+                    onChange={(e) => setNewLinkedEmail(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  >
+                    <option value="">Espace personnel séparé</option>
+                    {primaryAccountOptions
+                      .filter((o) => o.email !== normalizeAccessEmail(newAccessEmail))
+                      .map((opt) => (
+                        <option key={opt.email} value={opt.email}>
+                          {opt.displayName} ({opt.email})
+                        </option>
+                      ))}
+                  </select>
                 </div>
               </div>
 
@@ -2222,10 +2345,70 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                           >
                             {entry.enabled ? 'Accès actif' : 'Bloqué'}
                           </span>
+                          {entry.linkedOwnerUid && entry.linkedToEmail && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[11px] font-semibold">
+                              <Link2 className="w-3 h-3" />
+                              <span>Lié à {entry.linkedToEmail}</span>
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs font-mono text-slate-500">
                           {entry.email}
                         </p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                            <Link2 className="w-3 h-3 text-blue-700" />
+                            <span>Espace :</span>
+                            <select
+                              disabled={isBusy}
+                              value={normalizeAccessEmail(entry.linkedToEmail)}
+                              onChange={(e) => {
+                                const chosenEmail = normalizeAccessEmail(e.target.value);
+                                if (!chosenEmail) {
+                                  void handleToggleAccessField(entry, {
+                                    linkedToEmail: '',
+                                    linkedOwnerUid: '',
+                                  });
+                                  return;
+                                }
+                                const opt = primaryAccountOptions.find(
+                                  (o) => o.email === chosenEmail
+                                );
+                                if (!opt) return;
+                                void handleToggleAccessField(entry, {
+                                  linkedToEmail: opt.email,
+                                  linkedOwnerUid: opt.uid,
+                                });
+                              }}
+                              className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer disabled:opacity-60"
+                            >
+                              <option value="">Espace propre ({entry.email})</option>
+                              {primaryAccountOptions
+                                .filter((o) => o.email !== normalizeAccessEmail(entry.email))
+                                .map((opt) => (
+                                  <option key={opt.email} value={opt.email}>
+                                    Partager l’espace de {opt.email}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          {entry.linkedOwnerUid && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleToggleAccessField(entry, {
+                                  linkedToEmail: '',
+                                  linkedOwnerUid: '',
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
+                              <Unlink className="w-2.5 h-2.5" />
+                              <span>Délier</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {!isRoot && (

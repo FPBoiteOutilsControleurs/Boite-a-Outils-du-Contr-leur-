@@ -54,6 +54,11 @@ export function isRootAdminEmail(email?: string | null): boolean {
   return ROOT_ADMIN_EMAILS.includes(normalized);
 }
 
+export function isValidControllerUid(uid?: string | null): boolean {
+  const clean = (uid ?? '').trim();
+  return clean.length >= 1 && clean.length <= 128 && /^[a-zA-Z0-9_-]+$/.test(clean);
+}
+
 export function isAccessEntryAuthorized(
   entry: AccessControlEntry | null,
   email?: string | null

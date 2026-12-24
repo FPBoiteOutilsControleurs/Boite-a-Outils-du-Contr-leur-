@@ -71,8 +71,20 @@ service cloud.firestore {
       );
     }
 
+    function isLinkedControllerOwner(controllerId) {
+      return hasAccessDoc()
+        && accessDocData().enabled == true
+        && accessDocData().role in ['admin', 'controller']
+        && ('linkedOwnerUid' in accessDocData())
+        && accessDocData().linkedOwnerUid is string
+        && accessDocData().linkedOwnerUid.size() >= 1
+        && accessDocData().linkedOwnerUid == controllerId;
+    }
+
     function isControllerOwner(controllerId) {
-      return isAuthorizedBocUser() && isValidId(controllerId) && request.auth.uid == controllerId;
+      return isAuthorizedBocUser()
+        && isValidId(controllerId)
+        && (request.auth.uid == controllerId || isLinkedControllerOwner(controllerId));
     }
 
     function isValidOptionalUrl(val) {
@@ -228,6 +240,7 @@ service cloud.firestore {
           'email', 'displayName', 'role', 'enabled',
           'allowJtd', 'allowInasep', 'allowSitesnap',
           'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
+          'linkedToEmail', 'linkedOwnerUid', 'lastUid',
           'updatedByEmail', 'createdAt', 'updatedAt'
         ])
         && data.email is string && data.email == emailId
@@ -247,6 +260,9 @@ service cloud.firestore {
         && (!('allowTodo' in data) || data.allowTodo is bool)
         && (!('allowCalendar' in data) || data.allowCalendar is bool)
         && (!('allowNotes' in data) || data.allowNotes is bool)
+        && (!('linkedToEmail' in data) || data.linkedToEmail == '' || isValidEmailDocId(data.linkedToEmail))
+        && (!('linkedOwnerUid' in data) || data.linkedOwnerUid == '' || isValidId(data.linkedOwnerUid))
+        && (!('lastUid' in data) || data.lastUid == '' || isValidId(data.lastUid))
         && isValidEmailAddress(data.updatedByEmail)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -259,9 +275,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'email', 'displayName', 'jtdUrl', 'inasepUrl', 'sitesnapUrl', 'linksLocked', 'calendarInviteEmails', 'boundAt', 'updatedAt'
         ])
-        && data.uid is string && data.uid == controllerId && data.uid == request.auth.uid
+        && data.uid is string && data.uid == controllerId
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
-        && request.auth.token.email is string && data.email == request.auth.token.email
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
         && isValidOptionalUrl(data.jtdUrl)
         && isValidOptionalUrl(data.inasepUrl)
@@ -284,7 +299,7 @@ service cloud.firestore {
           'startDate', 'contractualEndDate', 'estimatedEndDate',
           'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
         && data.commune is string && data.commune.size() >= 1 && data.commune.size() <= 100
@@ -308,7 +323,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'projectId', 'title', 'details', 'priority', 'done', 'dueDate', 'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
         && (!('details' in data) || (data.details is string && data.details.size() <= 1000))
@@ -328,7 +343,7 @@ service cloud.firestore {
           'startTime', 'durationMinutes', 'allDay', 'location',
           'entryType', 'source', 'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && isValidDateStr(data.date)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
@@ -350,7 +365,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'projectId', 'title', 'content', 'color', 'pinned', 'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
         && data.content is string && data.content.size() <= 25000
@@ -373,7 +388,7 @@ service cloud.firestore {
           'finCalendrier', 'compteurTroncons', 'ordreTroncons', 'standbyPeriods',
           'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && data.projectId is string && data.projectId == docProjectId && isSafeDocRefId(data.projectId)
         && (!('entrepriseNom' in data) || (data.entrepriseNom is string && data.entrepriseNom.size() <= 160))
         && (!('entrepriseAdresse' in data) || (data.entrepriseAdresse is string && data.entrepriseAdresse.size() <= 240))
@@ -416,7 +431,7 @@ service cloud.firestore {
           'ref', 'code', 'remarques', 'avenantType',
           'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.kind in ['3p', 'avenant']
         && data.poste is string && data.poste.size() >= 1 && data.poste.size() <= 40
@@ -459,7 +474,7 @@ service cloud.firestore {
           'avecEnrobage', 'cvAmoDint', 'cvAmoH', 'cvAvaDint', 'cvAvaH',
           'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.ref is string && data.ref.size() >= 1 && data.ref.size() <= 40
         && data.ordreEncodage is number && data.ordreEncodage >= 0 && data.ordreEncodage <= 100000
@@ -534,7 +549,7 @@ service cloud.firestore {
           'formuleSupplement', 'textValue', 'layerKey', 'lExpr', 'wExpr', 'eExpr',
           'l', 'w', 'e', 'sortOrder', 'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.stateType in [
           'manual_line', 'statut_ligne', 'override', 'cv_auto',
@@ -579,7 +594,7 @@ service cloud.firestore {
           'longueur', 'largeur', 'hauteur', 'quantite', 'date', 'note',
           'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && (!('lineId' in data) || (data.lineId is string && data.lineId.size() <= 128))
         && (!('poste' in data) || (data.poste is string && data.poste.size() <= 40))
@@ -601,7 +616,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'projectId', 'numero', 'indice', 'date', 'montant', 'statut', 'note', 'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.numero is number && data.numero >= 1 && data.numero <= 10000
         && (!('indice' in data) || (data.indice is string && data.indice.size() <= 24))
@@ -622,7 +637,7 @@ service cloud.firestore {
           'ownerUid', 'projectId', 'kind', 'startDate', 'endDate',
           'durationDays', 'unite', 'motif', 'observation', 'createdAt', 'updatedAt'
         ])
-        && data.ownerUid is string && data.ownerUid == controllerId && data.ownerUid == request.auth.uid
+        && data.ownerUid is string && data.ownerUid == controllerId
         && isSafeDocRefId(data.projectId)
         && data.kind in ['intemperie', 'conge', 'ferie', 'arret', 'prolongation']
         && isValidOptionalDateStr(data.startDate)
@@ -954,21 +969,31 @@ service cloud.firestore {
         && (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'])
           || (incoming().enabled == true && incoming().role == 'admin'));
 
-      allow update: if isAdmin()
-        && isValidEmailDocId(emailId)
+      allow update: if isValidEmailDocId(emailId)
         && isValidAccessControlEntry(incoming(), emailId)
         && incoming().email == existing().email
-        && incoming().updatedByEmail == request.auth.token.email.lower()
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'role', 'enabled',
-          'allowJtd', 'allowInasep', 'allowSitesnap',
-          'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
-          'updatedByEmail', 'updatedAt'
-        ])
-        && (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'])
-          || (incoming().enabled == true && incoming().role == 'admin'));
+        && (
+          (isAdmin()
+            && incoming().updatedByEmail == request.auth.token.email.lower()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'role', 'enabled',
+              'allowJtd', 'allowInasep', 'allowSitesnap',
+              'allowRemarques', 'allowSuiteprog', 'allowPlanning', 'allowTodo', 'allowCalendar', 'allowNotes',
+              'linkedToEmail', 'linkedOwnerUid', 'lastUid',
+              'updatedByEmail', 'updatedAt'
+            ])
+            && (!(emailId in ['pirquinfabien@gmail.com', 'fabien.pirquin@inasep.be'])
+              || (incoming().enabled == true && incoming().role == 'admin')))
+          ||
+          (isVerified()
+            && request.auth.token.email is string
+            && request.auth.token.email.lower() == emailId
+            && existing().enabled == true
+            && incoming().lastUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastUid', 'updatedAt']))
+        );
 
       allow delete: if isAdmin()
         && isValidEmailDocId(emailId)
@@ -980,26 +1005,28 @@ service cloud.firestore {
       allow get: if isValidId(grantId) && isVerified() && (
         (resource == null && isAuthorizedBocUser())
         || (resource != null && (
-          existing().ownerUid == request.auth.uid
+          isControllerOwner(existing().ownerUid)
           || (request.auth.token.email is string && existing().conductorEmail == request.auth.token.email.lower())
         ))
       );
 
       allow list: if isVerified() && (
-        resource.data.ownerUid == request.auth.uid
+        isControllerOwner(resource.data.ownerUid)
         || (request.auth.token.email is string && resource.data.conductorEmail == request.auth.token.email.lower())
       );
 
       allow create: if isAuthorizedBocUser()
         && isValidId(grantId)
-        && isValidConductorGrant(incoming(), request.auth.uid)
+        && isControllerOwner(incoming().ownerUid)
+        && isValidConductorGrant(incoming(), incoming().ownerUid)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && strictProjectExists(request.auth.uid, incoming().projectId);
+        && strictProjectExists(incoming().ownerUid, incoming().projectId);
 
       allow update: if isAuthorizedBocUser()
         && isValidId(grantId)
-        && isValidConductorGrant(incoming(), request.auth.uid)
+        && isControllerOwner(existing().ownerUid)
+        && isValidConductorGrant(incoming(), existing().ownerUid)
         && incoming().ownerUid == existing().ownerUid
         && incoming().projectId == existing().projectId
         && incoming().conductorEmail == existing().conductorEmail
@@ -1012,7 +1039,7 @@ service cloud.firestore {
 
       allow delete: if isAuthorizedBocUser()
         && isValidId(grantId)
-        && existing().ownerUid == request.auth.uid;
+        && isControllerOwner(existing().ownerUid);
     }
 
     // 5. Règles strictes par contrôleur autorisé (aucun accès croisé possible)
@@ -1022,6 +1049,9 @@ service cloud.firestore {
 
       allow create: if isControllerOwner(controllerId)
         && isValidControllerProfile(incoming(), controllerId)
+        && incoming().uid == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().email == request.auth.token.email
         && incoming().boundAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -1054,7 +1084,7 @@ service cloud.firestore {
       match /projects/{projectId} {
         allow get: if isControllerOwner(controllerId)
           || hasActiveConductorGrant(controllerId, projectId, false, false);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(projectId)
@@ -1083,7 +1113,7 @@ service cloud.firestore {
             isControllerOwner(controllerId)
             || (isVerified() && request.auth.token.email is string && request.auth.token.email.lower() == emailId)
           );
-          allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+          allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
           allow create: if isControllerOwner(controllerId)
             && isValidEmailDocId(emailId)
@@ -1113,7 +1143,7 @@ service cloud.firestore {
 
       match /todos/{todoId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(todoId)
@@ -1140,7 +1170,7 @@ service cloud.firestore {
 
       match /calendarEntries/{entryId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(entryId)
@@ -1168,7 +1198,7 @@ service cloud.firestore {
 
       match /notebooks/{noteId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(noteId)
@@ -1194,7 +1224,7 @@ service cloud.firestore {
 
       match /pcDossiers/{projectId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(projectId)
@@ -1226,7 +1256,7 @@ service cloud.firestore {
 
       match /pcBudgetLines/{lineId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(lineId)
@@ -1253,7 +1283,7 @@ service cloud.firestore {
 
       match /pcTroncons/{tronconId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(tronconId)
@@ -1288,7 +1318,7 @@ service cloud.firestore {
 
       match /pcCarnetStates/{stateId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(stateId)
@@ -1318,7 +1348,7 @@ service cloud.firestore {
 
       match /pcMeasurements/{measId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(measId)
@@ -1344,7 +1374,7 @@ service cloud.firestore {
 
       match /pcEaStatements/{eaId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(eaId)
@@ -1370,7 +1400,7 @@ service cloud.firestore {
 
       match /pcDelayEvents/{eventId} {
         allow get: if isControllerOwner(controllerId);
-        allow list: if isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid;
+        allow list: if isControllerOwner(controllerId) && resource.data.ownerUid == controllerId;
 
         allow create: if isControllerOwner(controllerId)
           && isValidId(eventId)
@@ -1397,7 +1427,7 @@ service cloud.firestore {
       match /jdtEntries/{entryId} {
         allow get: if isControllerOwner(controllerId)
           || (isValidId(entryId) && hasActiveConductorGrant(controllerId, existing().projectId, false, true));
-        allow list: if (isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid)
+        allow list: if (isControllerOwner(controllerId) && resource.data.ownerUid == controllerId)
           || hasActiveConductorGrant(controllerId, resource.data.projectId, false, true);
 
         allow create: if isControllerOwner(controllerId)
@@ -1416,7 +1446,7 @@ service cloud.firestore {
       match /siteRemarks/{remarkId} {
         allow get: if isControllerOwner(controllerId)
           || (isValidId(remarkId) && hasActiveConductorGrant(controllerId, existing().projectId, true, false));
-        allow list: if (isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid)
+        allow list: if (isControllerOwner(controllerId) && resource.data.ownerUid == controllerId)
           || hasActiveConductorGrant(controllerId, resource.data.projectId, true, false);
 
         allow create: if isControllerOwner(controllerId)
@@ -1463,7 +1493,7 @@ service cloud.firestore {
       match /siteRemarkPhotos/{photoId} {
         allow get: if isControllerOwner(controllerId)
           || (isValidId(photoId) && hasActiveConductorGrant(controllerId, existing().projectId, true, false));
-        allow list: if (isAuthorizedBocUser() && request.auth.uid == controllerId && resource.data.ownerUid == request.auth.uid)
+        allow list: if (isControllerOwner(controllerId) && resource.data.ownerUid == controllerId)
           || hasActiveConductorGrant(controllerId, resource.data.projectId, true, false);
 
         allow create: if isValidId(photoId)

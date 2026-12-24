@@ -38,6 +38,9 @@ export interface AccessControlEntry {
   allowTodo?: boolean;
   allowCalendar?: boolean;
   allowNotes?: boolean;
+  linkedToEmail?: string;
+  linkedOwnerUid?: string;
+  lastUid?: string;
   updatedByEmail: string;
   isRootAdmin?: boolean;
 }
