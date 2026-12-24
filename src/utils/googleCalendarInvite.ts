@@ -2,6 +2,7 @@ import {
   auth,
   clearCachedCalendarAccessToken,
   getCachedCalendarAccessToken,
+  getCachedCalendarAuthorizedEmail,
   requestCalendarAccessToken,
 } from '../firebase';
 
@@ -103,6 +104,7 @@ export async function sendGoogleCalendarInvites(
     organizerEmail:
       created.organizer?.email ||
       created.creator?.email ||
+      getCachedCalendarAuthorizedEmail() ||
       auth.currentUser?.email ||
       '',
   };

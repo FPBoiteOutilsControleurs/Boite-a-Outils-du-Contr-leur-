@@ -1,10 +1,12 @@
 import { getApps, initializeApp } from 'firebase/app';
 import {
+  Auth,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   reauthenticateWithPopup,
   signInWithPopup,
+  signOut,
   UserCredential,
 } from 'firebase/auth';
 import {
@@ -23,6 +25,17 @@ export const CALENDAR_EVENTS_SCOPE =
 const app =
   getApps().find((a) => a.name === 'boc-app') ??
   initializeApp(firebaseConfig, 'boc-app');
+
+let calendarOAuthAuthInstance: Auth | null = null;
+function getCalendarOAuthAuth(): Auth {
+  if (!calendarOAuthAuthInstance) {
+    const calApp =
+      getApps().find((a) => a.name === 'boc-calendar-oauth') ??
+      initializeApp(firebaseConfig, 'boc-calendar-oauth');
+    calendarOAuthAuthInstance = getAuth(calApp);
+  }
+  return calendarOAuthAuthInstance;
+}
 
 const configuredDbId = (firebaseConfig as { firestoreDatabaseId?: string })
   .firestoreDatabaseId;
@@ -58,12 +71,50 @@ export function isGoogleSignedIn(): boolean {
   return user.providerData.some((p) => p.providerId === 'google.com');
 }
 
+export function isGoogleEmailAddress(email?: string | null): boolean {
+  const clean = (email ?? '').trim().toLowerCase();
+  return clean.endsWith('@gmail.com') || clean.endsWith('@googlemail.com');
+}
+
+function getCalEmailPrefKey(scopeKey?: string | null): string {
+  const clean = (scopeKey ?? auth.currentUser?.uid ?? 'default').trim().toLowerCase();
+  return `boc_cal_google_email_${clean || 'default'}`;
+}
+
+export function getPreferredCalendarGoogleEmail(scopeKey?: string | null): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return (window.localStorage.getItem(getCalEmailPrefKey(scopeKey)) ?? '').trim().toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+export function setPreferredCalendarGoogleEmail(
+  email: string,
+  scopeKey?: string | null
+): void {
+  if (typeof window === 'undefined') return;
+  const clean = email.trim().toLowerCase();
+  try {
+    if (!clean) {
+      window.localStorage.removeItem(getCalEmailPrefKey(scopeKey));
+    } else {
+      window.localStorage.setItem(getCalEmailPrefKey(scopeKey), clean);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 // Jeton OAuth conservé uniquement en mémoire (jamais dans localStorage/sessionStorage)
 let cachedCalendarAccessToken: string | null = null;
+let cachedCalendarAuthorizedEmail: string | null = null;
 
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     cachedCalendarAccessToken = null;
+    cachedCalendarAuthorizedEmail = null;
   }
 });
 
@@ -73,6 +124,9 @@ export function captureGoogleCredentialToken(
   const credential = GoogleAuthProvider.credentialFromResult(result);
   if (credential?.accessToken) {
     cachedCalendarAccessToken = credential.accessToken;
+    cachedCalendarAuthorizedEmail = result.user.email
+      ? result.user.email.trim().toLowerCase()
+      : cachedCalendarAuthorizedEmail;
     return credential.accessToken;
   }
   return null;
@@ -82,8 +136,13 @@ export function getCachedCalendarAccessToken(): string | null {
   return cachedCalendarAccessToken;
 }
 
+export function getCachedCalendarAuthorizedEmail(): string | null {
+  return cachedCalendarAuthorizedEmail;
+}
+
 export function clearCachedCalendarAccessToken(): void {
   cachedCalendarAccessToken = null;
+  cachedCalendarAuthorizedEmail = null;
 }
 
 export function formatFirebaseAuthError(err: unknown): string {
@@ -156,20 +215,29 @@ export function formatFirebaseAuthError(err: unknown): string {
 
 export async function requestCalendarAccessToken(options?: {
   forceConsent?: boolean;
+  loginHint?: string;
 }): Promise<string> {
   const calendarProvider = new GoogleAuthProvider();
   calendarProvider.addScope(CALENDAR_EVENTS_SCOPE);
   const forceConsent = Boolean(options?.forceConsent);
 
-  if (auth.currentUser?.email) {
+  const isSecondaryFlow = Boolean(auth.currentUser && !isGoogleSignedIn());
+  const rawHint = isSecondaryFlow
+    ? options?.loginHint ||
+      getPreferredCalendarGoogleEmail(auth.currentUser?.uid) ||
+      ''
+    : auth.currentUser?.email || options?.loginHint || '';
+  const hint = rawHint.trim().toLowerCase();
+
+  if (hint && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint)) {
     calendarProvider.setCustomParameters(
       forceConsent
         ? {
-            login_hint: auth.currentUser.email,
+            login_hint: hint,
             prompt: 'consent',
           }
         : {
-            login_hint: auth.currentUser.email,
+            login_hint: hint,
           }
     );
   } else {
@@ -178,16 +246,28 @@ export async function requestCalendarAccessToken(options?: {
     });
   }
 
-  if (auth.currentUser && !isGoogleSignedIn()) {
-    throw new Error(
-      'L’envoi d’invitations Google Calendar nécessite une connexion avec votre compte Google (Gmail). Déconnectez-vous puis reconnectez-vous via Google pour utiliser cette fonction.'
-    );
-  }
-
   try {
-    const result = auth.currentUser
-      ? await reauthenticateWithPopup(auth.currentUser, calendarProvider)
-      : await signInWithPopup(auth, calendarProvider);
+    let result: UserCredential;
+    if (isSecondaryFlow) {
+      const calAuth = getCalendarOAuthAuth();
+      try {
+        result = await signInWithPopup(calAuth, calendarProvider);
+      } finally {
+        await signOut(calAuth).catch(() => {
+          // ignore secondary sign-out cleanup error
+        });
+      }
+      if (result.user.email && auth.currentUser?.uid) {
+        setPreferredCalendarGoogleEmail(
+          result.user.email,
+          auth.currentUser.uid
+        );
+      }
+    } else {
+      result = auth.currentUser
+        ? await reauthenticateWithPopup(auth.currentUser, calendarProvider)
+        : await signInWithPopup(auth, calendarProvider);
+    }
 
     const token = captureGoogleCredentialToken(result);
     if (!token) {

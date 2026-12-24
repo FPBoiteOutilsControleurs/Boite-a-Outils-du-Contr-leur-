@@ -12,8 +12,10 @@ import {
   MessageSquareWarning,
   Pencil,
   Archive,
+  Mail,
 } from 'lucide-react';
 import { ConductorGrant, ConductorJdtRole, Project } from '../types';
+import { getBocShareUrl } from '../utils/conductorInviteEmail';
 import {
   addDaysIso,
   addYearsIso,
@@ -22,6 +24,7 @@ import {
   msToIsoDate,
   normalizeEmailLower,
 } from '../utils/siteRemarks';
+import { ConductorInviteEmailModal } from './ConductorInviteEmailModal';
 
 interface ConductorAccessModalProps {
   open: boolean;
@@ -48,6 +51,8 @@ interface ConductorAccessModalProps {
   ) => Promise<void>;
   onToggleGrantEnabled: (grant: ConductorGrant, enabled: boolean) => Promise<void>;
   onDeleteGrant: (grant: ConductorGrant) => Promise<void>;
+  senderName?: string;
+  senderEmail?: string;
 }
 
 export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
@@ -63,6 +68,8 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
   onUpdateGrantExpiry,
   onToggleGrantEnabled,
   onDeleteGrant,
+  senderName,
+  senderEmail,
 }) => {
   const [selectedProjId, setSelectedProjId] = useState(
     initialProjectId && initialProjectId !== 'all'
@@ -82,6 +89,8 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
   const [editingGrantId, setEditingGrantId] = useState<string | null>(null);
   const [editingDate, setEditingDate] = useState('');
   const [savingEditId, setSavingEditId] = useState<string | null>(null);
+  const [emailModalGrant, setEmailModalGrant] = useState<ConductorGrant | null>(null);
+  const [lastCreatedGrant, setLastCreatedGrant] = useState<ConductorGrant | null>(null);
 
   const effectiveProjectId =
     selectedProjId && projects.some((p) => p.id === selectedProjId)
@@ -102,7 +111,7 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
 
   if (!open) return null;
 
-  const shareUrl = `${window.location.origin}${window.location.pathname}`;
+  const shareUrl = getBocShareUrl();
   const isCurrentProjectArchived = archivedSet.has(effectiveProjectId);
 
   const handleCopyLink = async () => {
@@ -150,6 +159,23 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
         jdtRole: effectiveJdtRole,
         enabled: true,
         expiresDate,
+      });
+      const proj = projects.find((p) => p.id === effectiveProjectId);
+      const parsedExp = new Date(`${expiresDate}T23:59:59`).getTime();
+      setLastCreatedGrant({
+        id: `preview-${Date.now()}`,
+        ownerUid: '',
+        projectId: effectiveProjectId,
+        projectCode: proj?.code || '',
+        projectName: proj?.name || '',
+        controllerName: senderName || '',
+        conductorEmail: cleanEmail,
+        conductorName: name.trim() || cleanEmail.split('@')[0],
+        allowRemarks: effectiveRemarks,
+        allowJdt: effectiveAllowJdt,
+        jdtRole: effectiveJdtRole,
+        enabled: true,
+        expiresAtMs: Number.isFinite(parsedExp) ? parsedExp : Date.now(),
       });
       setEmail('');
       setName('');
@@ -234,7 +260,7 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-semibold text-sky-900">
-                  Lien conducteur
+                  Lien conducteur (partageable)
                 </div>
                 <div className="text-xs font-mono text-sky-800 truncate mt-0.5">
                   {shareUrl}
@@ -257,6 +283,9 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
                   </>
                 )}
               </button>
+            </div>
+            <div className="text-[10.5px] text-sky-900/80">
+              N’envoyez jamais un lien commençant par <span className="font-mono">ais-dev</span> (il renvoie une erreur 403 aux invités). Utilisez le lien ci-dessus ou votre lien publié.
             </div>
           </div>
 
@@ -282,6 +311,22 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
             {error && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
                 {error}
+              </div>
+            )}
+
+            {lastCreatedGrant && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  Accès enregistré pour <strong>{lastCreatedGrant.conductorEmail}</strong>.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEmailModalGrant(lastCreatedGrant)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-xs font-bold text-emerald-900 hover:bg-emerald-100/70 cursor-pointer shrink-0"
+                >
+                  <Mail className="w-3.5 h-3.5 text-blue-700" />
+                  <span>Préparer le mail d’invitation</span>
+                </button>
               </div>
             )}
 
@@ -506,6 +551,15 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
+                            onClick={() => setEmailModalGrant(g)}
+                            title="Préparer le mail d’invitation avec les accès"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 text-[11px] font-semibold cursor-pointer"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Mail</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => {
                               setEditingGrantId(isEditingThis ? null : g.id);
                               setEditingDate(msToIsoDate(g.expiresAtMs) || addYearsIso(3));
@@ -594,6 +648,14 @@ export const ConductorAccessModal: React.FC<ConductorAccessModalProps> = ({
           </div>
         </div>
       </div>
+
+      <ConductorInviteEmailModal
+        grant={emailModalGrant}
+        onClose={() => setEmailModalGrant(null)}
+        shareUrl={shareUrl}
+        senderName={senderName}
+        senderEmail={senderEmail}
+      />
     </div>
   );
 };

@@ -20,7 +20,14 @@ import {
 } from 'lucide-react';
 import { PROJECT_COLOR_PALETTE } from '../data/initialData';
 import { CalendarEntry, CalendarViewMode, Project } from '../types';
-import { getCachedCalendarAccessToken } from '../firebase';
+import {
+  auth,
+  getCachedCalendarAccessToken,
+  getCachedCalendarAuthorizedEmail,
+  getPreferredCalendarGoogleEmail,
+  isGoogleEmailAddress,
+  isGoogleSignedIn,
+} from '../firebase';
 import { sendGoogleCalendarInvites } from '../utils/googleCalendarInvite';
 import {
   getWalloonHolidayByDate,
@@ -1728,6 +1735,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               const hasSessionMailConsent = Boolean(
                 getCachedCalendarAccessToken()
               );
+              const effectiveInviteSender =
+                getCachedCalendarAuthorizedEmail() ||
+                (!isGoogleSignedIn()
+                  ? getPreferredCalendarGoogleEmail(auth.currentUser?.uid) ||
+                    (isGoogleEmailAddress(controllerEmail)
+                      ? controllerEmail
+                      : '')
+                  : '') ||
+                controllerEmail;
               return (
                 <div className="p-6 space-y-4">
                   <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5 text-xs text-blue-950">
@@ -1743,19 +1759,27 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
                     <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-950 space-y-0.5">
                       <div>
-                        <strong>Compte expéditeur (le vôtre) :</strong>{' '}
+                        <strong>Compte Google expéditeur :</strong>{' '}
                         <span className="font-mono font-semibold">
-                          {controllerEmail}
+                          {effectiveInviteSender}
                         </span>
                       </div>
                       <div className="text-emerald-800">
-                        L’invitation partira directement depuis votre propre agenda Google. Elle ne transite par aucun autre membre ni administrateur.
+                        {!isGoogleSignedIn() && !isGoogleEmailAddress(effectiveInviteSender)
+                          ? 'Un compte Google (Gmail) vous sera demandé dans la fenêtre d’autorisation pour envoyer cette invitation sans quitter votre session.'
+                          : 'L’invitation partira directement depuis cet agenda Google. Elle ne transite par aucun autre membre ni administrateur.'}
                       </div>
                     </div>
 
                     {!hasSessionMailConsent && (
                       <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-950">
-                        Votre compte (<span className="font-mono">{controllerEmail}</span>) sera vérifié en un clic avant l’envoi. L’autorisation complète Google n’est demandée que la toute première fois.
+                        {!isGoogleSignedIn()
+                          ? 'Une autorisation Google Calendar sera demandée en un clic (vous pouvez choisir votre adresse Gmail dans Paramètres → Invitations calendrier).'
+                          : (
+                            <>
+                              Votre compte (<span className="font-mono">{effectiveInviteSender}</span>) sera vérifié en un clic avant l’envoi. L’autorisation complète Google n’est demandée que la toute première fois.
+                            </>
+                          )}
                       </div>
                     )}
 

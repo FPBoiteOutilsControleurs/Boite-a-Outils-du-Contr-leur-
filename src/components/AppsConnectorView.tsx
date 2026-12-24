@@ -10,6 +10,7 @@ import {
   HardDriveDownload,
   Link2,
   Lock,
+  Mail,
   MailPlus,
   MessageSquareWarning,
   Pencil,
@@ -26,9 +27,14 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  clearCachedCalendarAccessToken,
   getCachedCalendarAccessToken,
+  getCachedCalendarAuthorizedEmail,
+  getPreferredCalendarGoogleEmail,
+  isGoogleEmailAddress,
   isGoogleSignedIn,
   requestCalendarAccessToken,
+  setPreferredCalendarGoogleEmail,
 } from '../firebase';
 import {
   AccessControlEntry,
@@ -46,6 +52,7 @@ import {
   isValidAccessEmail,
   normalizeAccessEmail,
 } from '../utils/accessControl';
+import { getBocShareUrl } from '../utils/conductorInviteEmail';
 import {
   AutoBackupIntervalMinutes,
   BackupPermissionState,
@@ -64,6 +71,7 @@ import {
   formatJsonVersionDate,
   useJsonVersionStore,
 } from '../utils/jsonVersionTracker';
+import { ConductorInviteEmailModal } from './ConductorInviteEmailModal';
 
 interface LocalBackupControlProps {
   supported: boolean;
@@ -242,13 +250,35 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
       return false;
     }
   });
+  const calEmailScopeKey = currentUserUid || controller.uid;
+  const [calendarGoogleEmail, setCalendarGoogleEmail] = useState(() => {
+    const saved = getPreferredCalendarGoogleEmail(calEmailScopeKey);
+    if (saved) return saved;
+    if (isGoogleEmailAddress(controller.email)) {
+      return normalizeAccessEmail(controller.email);
+    }
+    return '';
+  });
+  const [authorizedCalEmail, setAuthorizedCalEmail] = useState<string | null>(() =>
+    getCachedCalendarAuthorizedEmail()
+  );
   const [authorizingMail, setAuthorizingMail] = useState(false);
   const [mailAuthError, setMailAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = getPreferredCalendarGoogleEmail(calEmailScopeKey);
+    if (saved) {
+      setCalendarGoogleEmail(saved);
+    } else if (isGoogleEmailAddress(controller.email)) {
+      setCalendarGoogleEmail(normalizeAccessEmail(controller.email));
+    }
+  }, [calEmailScopeKey, controller.email]);
 
   useEffect(() => {
     if (getCachedCalendarAccessToken()) {
       setMailAuthActive(true);
       setMailAuthEverGranted(true);
+      setAuthorizedCalEmail(getCachedCalendarAuthorizedEmail());
       try {
         window.localStorage.setItem(calAuthStorageKey, '1');
       } catch {
@@ -311,6 +341,8 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
   const [cgEditingRemarks, setCgEditingRemarks] = useState(false);
   const [cgEditingJdtRole, setCgEditingJdtRole] = useState<ConductorJdtRole>('none');
   const [cgSavingEditId, setCgSavingEditId] = useState<string | null>(null);
+  const [cgEmailModalGrant, setCgEmailModalGrant] = useState<ConductorGrant | null>(null);
+  const [cgLastCreatedGrant, setCgLastCreatedGrant] = useState<ConductorGrant | null>(null);
   const archivedProjectSet = useMemo(
     () => new Set(archivedProjectIds),
     [archivedProjectIds]
@@ -410,10 +442,28 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
   const handleAuthorizeMail = async () => {
     setAuthorizingMail(true);
     setMailAuthError(null);
+    const cleanHint = calendarGoogleEmail.trim().toLowerCase();
+    if (!googleAuthSession && cleanHint && !isValidEmailSyntax(cleanHint)) {
+      setMailAuthError('Veuillez saisir une adresse Gmail valide.');
+      setAuthorizingMail(false);
+      return;
+    }
+    if (!googleAuthSession && cleanHint) {
+      setPreferredCalendarGoogleEmail(cleanHint, calEmailScopeKey);
+    }
     try {
-      await requestCalendarAccessToken({ forceConsent: false });
+      await requestCalendarAccessToken({
+        forceConsent: false,
+        loginHint: !googleAuthSession ? cleanHint : undefined,
+      });
+      const authEmail = getCachedCalendarAuthorizedEmail();
       setMailAuthActive(true);
       setMailAuthEverGranted(true);
+      setAuthorizedCalEmail(authEmail);
+      if (authEmail && !googleAuthSession) {
+        setCalendarGoogleEmail(authEmail);
+        setPreferredCalendarGoogleEmail(authEmail, calEmailScopeKey);
+      }
       try {
         window.localStorage.setItem(calAuthStorageKey, '1');
       } catch {
@@ -428,6 +478,13 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
     } finally {
       setAuthorizingMail(false);
     }
+  };
+
+  const handleResetCalendarAuth = () => {
+    clearCachedCalendarAccessToken();
+    setMailAuthActive(false);
+    setAuthorizedCalEmail(null);
+    setMailAuthError(null);
   };
 
   const appsList: {
@@ -833,6 +890,23 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
         enabled: true,
         expiresDate: cgExpiresDate,
       });
+      const proj = projects.find((p) => p.id === cgProjectId);
+      const parsedExp = new Date(`${cgExpiresDate}T23:59:59`).getTime();
+      setCgLastCreatedGrant({
+        id: `preview-${Date.now()}`,
+        ownerUid: controller.uid,
+        projectId: cgProjectId,
+        projectCode: proj?.code || '',
+        projectName: proj?.name || '',
+        controllerName: controller.displayName,
+        conductorEmail: emailLower,
+        conductorName: cgName.trim() || emailLower.split('@')[0],
+        allowRemarks: finalRemarks,
+        allowJdt: finalAllowJdt,
+        jdtRole: finalJdtRole,
+        enabled: true,
+        expiresAtMs: Number.isFinite(parsedExp) ? parsedExp : Date.now(),
+      });
       setCgEmail('');
       setCgName('');
       setCgAllowRemarks(false);
@@ -916,7 +990,7 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
 
   const handleCopyShareLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.origin);
+      await navigator.clipboard.writeText(getBocShareUrl());
       setCgCopied(true);
       window.setTimeout(() => setCgCopied(false), 2000);
     } catch {
@@ -1215,45 +1289,96 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                 </div>
               </div>
 
-              <div className="px-5 pt-4">
-                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-0.5 text-xs">
-                    <div className="font-semibold text-emerald-950">
-                      Expéditeur :{' '}
-                      <span className="font-mono">{normalizedActiveEmail || controller.email}</span>
-                    </div>
-                    {!googleAuthSession && (
-                      <div className="text-[11px] text-amber-800">
-                        L’envoi d’invitations Google Calendar nécessite une session Google (Gmail).
+              <div className="px-5 pt-4 space-y-2.5">
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5 text-xs min-w-0">
+                      <div className="font-semibold text-emerald-950">
+                        {googleAuthSession ? (
+                          <>
+                            Expéditeur :{' '}
+                            <span className="font-mono">{normalizedActiveEmail || controller.email}</span>
+                          </>
+                        ) : (
+                          <>
+                            Session :{' '}
+                            <span className="font-mono">{normalizedActiveEmail || controller.email}</span>
+                          </>
+                        )}
                       </div>
+                      {!googleAuthSession && (
+                        <div className="text-[11px] text-slate-600 leading-snug">
+                          Google Calendar nécessite un compte Google (Gmail) pour envoyer des invitations. Renseignez votre adresse Gmail ci-dessous pour l’autoriser sans quitter votre session actuelle.
+                        </div>
+                      )}
+                    </div>
+                    {mailAuthActive || Boolean(getCachedCalendarAccessToken()) ? (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs font-semibold text-emerald-800 whitespace-nowrap">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>
+                            Autorisation active
+                            {!googleAuthSession && (authorizedCalEmail || calendarGoogleEmail)
+                              ? ` · ${authorizedCalEmail || calendarGoogleEmail}`
+                              : ''}
+                          </span>
+                        </span>
+                        {!googleAuthSession && (
+                          <button
+                            type="button"
+                            onClick={handleResetCalendarAuth}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                          >
+                            Changer
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={authorizingMail}
+                        onClick={() => void handleAuthorizeMail()}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-emerald-300 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/60 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <span>
+                          {authorizingMail
+                            ? 'Activation...'
+                            : !googleAuthSession
+                            ? 'Autoriser Google Calendar'
+                            : mailAuthEverGranted
+                            ? 'Rafraîchir la session (1 clic)'
+                            : 'Autoriser Calendrier'}
+                        </span>
+                      </button>
                     )}
                   </div>
-                  {mailAuthActive || Boolean(getCachedCalendarAccessToken()) ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs font-semibold text-emerald-800 whitespace-nowrap shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Autorisation active</span>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={authorizingMail || !googleAuthSession}
-                      onClick={() => void handleAuthorizeMail()}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-emerald-300 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/60 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>
-                        {authorizingMail
-                          ? 'Activation...'
-                          : !googleAuthSession
-                          ? 'Réservé à Google'
-                          : mailAuthEverGranted
-                          ? 'Rafraîchir la session (1 clic)'
-                          : 'Autoriser Calendrier'}
-                      </span>
-                    </button>
+
+                  {!googleAuthSession && !(mailAuthActive || Boolean(getCachedCalendarAccessToken())) && (
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-2 pt-2 border-t border-emerald-200/70">
+                      <label className="flex-1 space-y-1 min-w-0">
+                        <span className="block text-[11px] font-semibold text-emerald-950">
+                          Adresse Gmail utilisée pour les invitations Google Calendar
+                        </span>
+                        <input
+                          type="email"
+                          value={calendarGoogleEmail}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setCalendarGoogleEmail(val);
+                            setMailAuthError(null);
+                            if (!val.trim() || isValidEmailSyntax(val.trim())) {
+                              setPreferredCalendarGoogleEmail(val, calEmailScopeKey);
+                            }
+                          }}
+                          placeholder="Ex. prenom.nom@gmail.com"
+                          className="w-full rounded-lg border border-emerald-300/90 bg-white px-3 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                      </label>
+                    </div>
                   )}
                 </div>
                 {mailAuthError && (
-                  <div className="mt-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
                     {mailAuthError}
                   </div>
                 )}
@@ -1797,13 +1922,23 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
 
             {cgFeedback && (
               <div
-                className={`p-3 rounded-xl border text-xs font-medium ${
+                className={`p-3 rounded-xl border text-xs font-medium flex flex-wrap items-center justify-between gap-2 ${
                   cgFeedback.ok
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                     : 'bg-red-50 border-red-200 text-red-800'
                 }`}
               >
-                {cgFeedback.message}
+                <span>{cgFeedback.message}</span>
+                {cgFeedback.ok && cgLastCreatedGrant && (
+                  <button
+                    type="button"
+                    onClick={() => setCgEmailModalGrant(cgLastCreatedGrant)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-xs font-bold text-emerald-900 hover:bg-emerald-100/70 cursor-pointer shrink-0"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-blue-700" />
+                    <span>Préparer le mail d’invitation</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -1903,6 +2038,15 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setCgEmailModalGrant(grant)}
+                              title="Préparer le mail d’invitation prêt à envoyer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 text-[11px] font-semibold cursor-pointer"
+                            >
+                              <Mail className="w-3 h-3" />
+                              <span>Mail</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -2577,6 +2721,13 @@ export const AppsConnectorView: React.FC<AppsConnectorViewProps> = ({
           </div>
         </section>
       )}
+      <ConductorInviteEmailModal
+        grant={cgEmailModalGrant}
+        onClose={() => setCgEmailModalGrant(null)}
+        shareUrl={getBocShareUrl()}
+        senderName={controller.displayName}
+        senderEmail={normalizedActiveEmail || controller.email}
+      />
     </div>
   );
 };

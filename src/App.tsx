@@ -9876,6 +9876,8 @@ export default function App() {
                 onUpdateGrantExpiry={handleUpdateConductorGrantExpiry}
                 onToggleGrantEnabled={handleToggleConductorGrantEnabled}
                 onDeleteGrant={handleDeleteConductorGrant}
+                senderName={controller?.displayName}
+                senderEmail={user.email || controller?.email}
               />
             </>
           )}

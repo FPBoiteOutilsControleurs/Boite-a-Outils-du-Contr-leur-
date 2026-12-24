@@ -225,6 +225,7 @@ const PhotoThumb: React.FC<PhotoThumbProps> = ({
 export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
   role,
   actorName,
+  actorEmail,
   ownerUid,
   initialPhotoSyncCode = '',
   onClearPhotoSyncCode,
@@ -1303,6 +1304,8 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
             onUpdateGrantExpiry={onUpdateConductorGrantExpiry}
             onToggleGrantEnabled={onToggleConductorGrantEnabled}
             onDeleteGrant={onDeleteConductorGrant}
+            senderName={actorName}
+            senderEmail={actorEmail}
           />
         )}
 
@@ -2641,6 +2644,8 @@ export const RemarksWorkspaceView: React.FC<RemarksWorkspaceViewProps> = ({
           onUpdateGrantExpiry={onUpdateConductorGrantExpiry}
           onToggleGrantEnabled={onToggleConductorGrantEnabled}
           onDeleteGrant={onDeleteConductorGrant}
+          senderName={actorName}
+          senderEmail={actorEmail}
         />
       )}
 
